@@ -9,6 +9,9 @@
   IN KEY    the notes the voices play (MIDI out, channels 1-3) are all in the scale: A MINOR, then C MAJOR PENT and
             D DORIAN set on the GLO page while they play
   FILL      FILL all the way changes what is played; back to 0 (LOCK on, no mutation), the same notes as before
+  KEEP      SAVE keeps the patterns; new patterns for all four (hold ARP) play something else; BACK (D#4) brings the
+            kept ones back, the same notes as before
+  DUB LOOP  REC records a mute (A off for a bar, then on); every two bars after, the loop does it again by itself
   ECHO      a voice thrown to the echo rings on after STOP; not thrown, it stops; FREEZE holds the echo
   MUTE      a muted track's echoes ring on, then die away
   WORST     every throw, FILL 100, RUNAWAY, the SIREN, KICK, HALF, all at once: under the limiter's ceiling
@@ -34,6 +37,7 @@ ECHO = [0, 2, 4, 6]
 SPRING = [7, 9, 11, 12]
 MUTE = [1, 3, 5, 8]
 KICK, FREEZE, RUNAWAY, DIVE, SIREN, DROP, HALF, DOUBLE = 14, 16, 18, 19, 21, 23, 24, 26
+BACK = 10
 fails = []
 
 
@@ -135,10 +139,10 @@ def in_key():
 
 def fill():
     print("FILL")
-    # LOCK (SAVE) so nothing mutates; 2 bars of A as they are, FILL 100 for 4 bars, back to 0
+    # LOCK (hold SAVE) so nothing mutates; 2 bars of A as they are, FILL 100 for 4 bars, back to 0
     bar = 60000 / 116 * 4
     t_fill, t_back = 1000 + int(4 * bar), 1000 + int(8 * bar)
-    lines = ["900 btn 9", "1000 btn 12", f"{t_fill} enc {E_PRE} 50", f"{t_back} enc {E_PRE} -50"]
+    lines = ["100 btndown 9", "900 btnup 9", "1000 btn 12", f"{t_fill} enc {E_PRE} 50", f"{t_back} enc {E_PRE} -50"]
     _, midi = run("fill", lines, t_back + int(4 * bar))
 
     def notes(t0, t1, ch):                      # each note with the next one and the steps to it (a loop's shape,
@@ -153,6 +157,43 @@ def fill():
         check(filled != before, f"{name}: FILL 100 plays something else ({len(filled)} notes)")
     drums = lambda t0, t1: sum(1 for m in midi if t0 <= m[0] < t1 and m[1] == 0x99)
     check(drums(t_fill + 2 * bar, t_fill + 4 * bar) > drums(1000 + 2 * bar, 1000 + 4 * bar), "606: FILL 100 plays more hits")
+
+
+def shape(midi, t0, t1, ch, bar):              # a track's notes, each with the next one and the steps to it
+    on = [m for m in midi if t0 <= m[0] < t1 and m[1] == 0x90 + ch and m[3] > 0]
+    return sorted({(a[2], b[2], round((b[0] - a[0]) / (bar / 32))) for a, b in zip(on, on[1:])})
+
+
+def keep():
+    print("KEEP")
+    bar = 60000 / 116 * 4
+    t_keep, t_new, t_back = 1000 + int(4 * bar), 1000 + int(5 * bar), 1000 + int(10 * bar)
+    lines = ["900 btndown 9", "1700 btnup 9", "1800 btn 12", f"{t_keep} btn 9", f"{t_new} btndown 10",
+             f"{t_new + 900} btnup 10", f"{t_back} keys {keys(BACK)}", f"{t_back + 100} keys 0"]
+    _, midi = run("keep", lines, t_back + int(5 * bar))
+    for ch, name in enumerate(["A", "B", "C"]):
+        before = shape(midi, 1800 + 2 * bar, 1800 + 4 * bar, ch, bar)
+        new = shape(midi, t_new + 2 * bar, t_new + 4 * bar, ch, bar)
+        after = shape(midi, t_back + 2 * bar, t_back + 4 * bar, ch, bar)
+        check(new != before, f"{name}: new patterns play something else")
+        check(after == before and len(before) > 0, f"{name}: BACK, the kept notes again ({len(before)})")
+
+
+def dub_loop():
+    print("DUB LOOP")
+    bar = 60000 / 116 * 4
+    solo = mute_all_but(0)
+    t_rec = 1000 + int(2 * bar)
+    base = ["1000 btn 12", f"1100 keys {solo}", "1200 keys 0"]
+    # REC, then A muted for a bar and back: the loop mutes it there again every two bars
+    moves = [f"{t_rec + 200} keys {keys(MUTE[0])}", f"{t_rec + 260} keys 0",
+             f"{t_rec + 200 + int(bar)} keys {keys(MUTE[0])}", f"{t_rec + 260 + int(bar)} keys 0"]
+    looped, _ = run("dubloop", base + [f"{t_rec} btn 13"] + moves, t_rec + int(9 * bar))
+    for k in (2, 4, 6):
+        t0 = (t_rec + 500 + k * bar) / 1000
+        muted, playing = db(rms(seg(looped, t0, t0 + 0.6 * bar / 1000))), db(rms(seg(looped, t0 + bar / 1000, t0 + 1.6 * bar / 1000)))
+        print(f"        {k} bars on: the muted bar {muted:.1f} dB, the next {playing:.1f} dB")
+        check(muted < playing - 25, f"the loop mutes A again, {k} bars after")
 
 
 def echo():
@@ -207,6 +248,8 @@ build()
 silence_and_play()
 in_key()
 fill()
+keep()
+dub_loop()
 echo()
 mute()
 worst()
