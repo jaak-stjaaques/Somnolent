@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.0.5
+
+- **HOME again: LEVELS**, a fader for each track (A, B, C, 606) with its meter; before the sends, as on a desk.
+- **PRESETS: FILL and THIN.** From the middle (NORMAL), right adds fills, left takes notes out (THIN), never all of
+  them: each voice keeps the first note of its loop, the 606 its kick and its one. Back to the middle: the patterns as
+  they were. 10 % a click: five clicks all the way.
+- **REC stays on** until REC is pressed again (it stopped by itself after two bars). The loop plays while recording;
+  a key under your hand is never overruled by it.
+- **GLOBAL 2**: **MIDI OUT** (on, off) and **WIDTH** (how far apart B and C sit) in place of SWEEP and FILL, which
+  have their own encoders.
+- HOME: no "STOPPED" in the header; the little lines beside the track letters gone.
+- BEAT 606: no extra dots behind the grid.
+- The **cymbal** quieter (about 7 dB).
+- The sound check: THIN all the way (fewer notes, never none, the kick stays); FILL back to the middle.
+
 ## 0.0.4
 
 - **TONE** (DUB FX) now shapes the **reverb** as well as the echo: down, both deep and muffled; up, both bright.

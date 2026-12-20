@@ -12,7 +12,7 @@ root = Path(__file__).resolve().parent.parent
 host = root / "build/host"
 shots = {"boot": 900, "home": 6000, "voice": 6600, "envelope": 7200, "lfo": 7800, "pattern": 8400, "beat": 9000,
          "levels": 9400, "decays": 9800, "tuning": 10200, "loop": 10800, "dubfx": 12000, "sends": 12600,
-         "global": 13200, "global2": 13700, "home-fill": 16500}
+         "global": 13200, "global2": 13700, "levels": 14400, "home-fill": 16500}
 out = root / "docs/screenshots"
 out.mkdir(parents=True, exist_ok=True)
 for name, t in shots.items():

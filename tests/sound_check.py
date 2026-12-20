@@ -8,7 +8,8 @@
   PLAY      the four tracks play: LEVEL (RMS), PEAK, DC; each track alone is heard
   IN KEY    the notes the voices play (MIDI out, channels 1-3) are all in the scale: A MINOR, then C MAJOR PENT and
             D DORIAN set on the GLO page while they play
-  FILL      FILL all the way changes what is played; back to 0 (LOCK on, no mutation), the same notes as before
+  FILL      PRESETS right (FILL) changes what is played; back to the middle (LOCK on, no mutation), the same notes as
+            before; left all the way (THIN), fewer notes but never none, the kick stays
   KEEP      SAVE keeps the patterns; new patterns for all four (hold ARP) play something else; BACK (D#4) brings the
             kept ones back, the same notes as before
   DUB LOOP  REC records a mute (A off for a bar, then on); every two bars after, the loop does it again by itself
@@ -146,8 +147,9 @@ def fill():
     # LOCK (hold SAVE) so nothing mutates; 2 bars of A as they are, FILL 100 for 4 bars, back to 0
     bar = 60000 / 116 * 4
     t_fill, t_back = 1000 + int(4 * bar), 1000 + int(8 * bar)
-    lines = ["100 btndown 9", "900 btnup 9", "1000 btn 12", f"{t_fill} enc {E_PRE} 50", f"{t_back} enc {E_PRE} -50"]
-    _, midi = run("fill", lines, t_back + int(4 * bar))
+    lines = ["100 btndown 9", "900 btnup 9", "1000 btn 12", f"{t_fill} enc {E_PRE} 5", f"{t_back} enc {E_PRE} -5",
+             f"{t_back + int(4 * bar)} enc {E_PRE} -5"]
+    _, midi = run("fill", lines, t_back + int(8 * bar))
 
     def notes(t0, t1, ch):                      # each note with the next one and the steps to it (a loop's shape,
         on = [m for m in midi if t0 <= m[0] < t1 and m[1] == 0x90 + ch and m[3] > 0]   # wherever the window starts)
@@ -161,6 +163,15 @@ def fill():
         check(filled != before, f"{name}: FILL 100 plays something else ({len(filled)} notes)")
     drums = lambda t0, t1: sum(1 for m in midi if t0 <= m[0] < t1 and m[1] == 0x99)
     check(drums(t_fill + 2 * bar, t_fill + 4 * bar) > drums(1000 + 2 * bar, 1000 + 4 * bar), "606: FILL 100 plays more hits")
+    # THIN all the way (PRESETS turned left): fewer notes, never silence
+    t_thin = t_back + int(4 * bar)
+    for ch, name in enumerate(["A", "B", "C"]):
+        normal = sum(1 for m in midi if 1000 + 2 * bar <= m[0] < 1000 + 4 * bar and m[1] == 0x90 + ch and m[3] > 0)
+        thin = sum(1 for m in midi if t_thin + 2 * bar <= m[0] < t_thin + 4 * bar and m[1] == 0x90 + ch and m[3] > 0)
+        check(0 < thin < normal, f"{name}: THIN all the way, {thin} notes of {normal}, never none")
+    kicks = sum(1 for m in midi if t_thin + 2 * bar <= m[0] < t_thin + 4 * bar and m[1] == 0x99 and m[2] == 36)
+    check(drums(t_thin + 2 * bar, t_thin + 4 * bar) < drums(1000 + 2 * bar, 1000 + 4 * bar) and kicks > 0,
+          f"606: THIN all the way, fewer hits, the kick stays ({kicks})")
 
 
 def shape(midi, t0, t1, ch, bar):              # a track's notes, each with the next one and the steps to it
@@ -191,7 +202,8 @@ def dub_loop():
     base = ["1000 btn 12", f"1100 keys {solo}", "1200 keys 0"]
     # REC, then A muted for a bar and back: the loop mutes it there again every two bars
     moves = [f"{t_rec + 200} keys {keys(MUTE[0])}", f"{t_rec + 260} keys 0",
-             f"{t_rec + 200 + int(bar)} keys {keys(MUTE[0])}", f"{t_rec + 260 + int(bar)} keys 0"]
+             f"{t_rec + 200 + int(bar)} keys {keys(MUTE[0])}", f"{t_rec + 260 + int(bar)} keys 0",
+             f"{t_rec + 700 + int(4 * bar)} btn 13"]   # (REC stays on 4 bars, then off)
     looped, _ = run("dubloop", base + [f"{t_rec} btn 13"] + moves, t_rec + int(9 * bar))
     for k in (2, 4, 6):
         t0 = (t_rec + 500 + k * bar) / 1000
@@ -231,7 +243,7 @@ def mute():
 
 def worst():
     print("WORST")
-    lines = ["1000 btn 12", f"1100 enc {E_PRE} 50", "1200 btn 2", f"1300 enc {K2} 50", f"1400 enc {K4} 50",
+    lines = ["1000 btn 12", f"1100 enc {E_PRE} 5", "1200 btn 2", f"1300 enc {K2} 50", f"1400 enc {K4} 50",
              f"2000 keys {keys(*ECHO, *REVERB)}", f"4000 keys {keys(*ECHO, *REVERB, RUNAWAY, SIREN)}",
              f"6000 keys {keys(*ECHO, *REVERB, RUNAWAY, SIREN, HALF, SNARE)}", f"7000 keys {keys(*ECHO, *REVERB, RUNAWAY, DIVE)}",
              f"9000 keys {keys(DROP, DOUBLE)}", "10000 keys 0"]
