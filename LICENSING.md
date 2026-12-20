@@ -13,7 +13,8 @@ complete source under the same licence too.
   written with Claude (Anthropic).
 - From the same author's **PALME** and **SCANLINE** (and before them **ORRERY**, **ROSIN**, **SKIRL**, **LARSEN**,
   **SINEFX**, **SWELL**, **LOOPHEADS**, **BUOY**): the classic look (`firmware/src/look.h`, `tools/gen_look_font.py`),
-  the 48 scales (`scale.h`), the tables (`tools/gen_tables.py`), the spring reverb and the limiter, and the main loop's
+  the 48 scales (`scale.h`), the tables (`tools/gen_tables.py`), the limiter; from **REMANENCE** (as in TELLURION and
+  VERBATIM) the reverb; and the main loop's
   way of drawing only what changed.
 - The instruments it follows belong to history: the Roland MC-202 MicroComposer (1983) and TR-606 Drumatix (1981).
   SOMNOLENT is not made or endorsed by Roland, and uses none of their circuits, code, recordings or samples: the voices

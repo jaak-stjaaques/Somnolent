@@ -2,7 +2,7 @@
 /* SOMNOLENT: an FM-1 firmware on Dinghy, the third of the classic series (after SCANLINE and PALME), in its look.
  * Three monosynths in the manner of the MC-202's voice and a drum machine in the manner of the TR-606, each playing
  * a pattern nobody programs, at its own length and speed, in key with the others; and a dub desk on the keys:
- * throws to a tape echo and a spring, mutes, freeze, runaway, a siren, a dive. Nothing is saved: switch it off and the
+ * throws to a tape echo and a reverb, mutes, freeze, runaway, a siren, a dive. Nothing is saved: switch it off and the
  * music is gone.
  *
  *   SELECT    the track the pages show: A, B, C (the voices), 606 (the drums)
@@ -15,12 +15,12 @@
  *   ARP       GENERATE: DENSITY, GLIDE, ACCENT, RANGE (606: DENSITY, OFFBEAT, ACCENT, VARY). ARP again: a new pattern
  *             at the next bar; hold ARP: new patterns for all four
  *   SEQ       LENGTH, RATE, MUTATE, SHIFT
- *   FX        the echo and the spring: TIME, FEEDBACK, TONE, SPRING. FX again: SENDS A, B, C, 606
+ *   FX        the echo and the reverb: TIME, FEEDBACK, TONE, REVERB. FX again: SENDS A, B, C, 606
  *   GLO       KEY (also the keys, on this page), SCALE, TEMPO, SWING. GLO again: MIDI CH, SYNC
  *   SEL       LATCH: the throw keys stay on until pressed again
  *   SAVE      LOCK: the patterns stop mutating (nothing is ever saved)
  *   PLAY      start, stop. Hold PLAY: every track back to its first step
- *   OCT- OCT+ the three voices an octave down, up
+ *   OCT- OCT+ the selected voice (A, B or C) an octave down, up
  *   the keys  the dub desk (outside GLO): see desk_action()
  *
  * The files: somnolent.h (the voices, the drums, the sequencer, the effects; the audio interrupt), look.h (the classic
@@ -100,7 +100,7 @@ enum {
     K_LEN, K_RATE, K_MUT, K_SHIFT, K_SEND,
     NK
 };
-enum { G_TIME = NTRK * NK, G_FB, G_TONE, G_SPRING, G_KEY, G_SCALE, G_TEMPO, G_SWING, G_CH, G_SYNC, G_SWEEP, G_FILL, NP };
+enum { G_TIME = NTRK * NK, G_FB, G_TONE, G_REVERB, G_KEY, G_SCALE, G_TEMPO, G_SWING, G_CH, G_SYNC, G_SWEEP, G_FILL, NP };
 static uint8_t pv[NP];
 typedef struct { uint8_t lo, hi, step; } pdef_t;
 static pdef_t pdef[NP];
@@ -141,7 +141,7 @@ static const uint8_t trk_default[NTRK][NK] = {
 static void defaults_into(void)
 {
     for (uint32_t t = 0; t < NTRK; t++) for (uint32_t k = 0; k < NK; k++) PV(t, k) = trk_default[t][k];
-    pv[G_TIME] = 4; pv[G_FB] = 56; pv[G_TONE] = 46; pv[G_SPRING] = 50;
+    pv[G_TIME] = 4; pv[G_FB] = 56; pv[G_TONE] = 46; pv[G_REVERB] = 50;
     pv[G_KEY] = 9; pv[G_SCALE] = 2; pv[G_TEMPO] = 116; pv[G_SWING] = 54; pv[G_CH] = 0; pv[G_SYNC] = 0;
     pv[G_SWEEP] = 50; pv[G_FILL] = 0;
 }
@@ -459,7 +459,7 @@ static void sound_publish(void)
     echo_len_q8 = echo_frames() << 8;
     echo_fb_q15 = pv[G_FB] * 330;
     echo_tone_k = lpk_of(60 * 256 + pv[G_TONE] * 170);
-    rev_size_q15 = pv[G_SPRING] * 327;
+    rev_size_q15 = pv[G_REVERB] * 327;
     swing_pct = pv[G_SWING];
     fill_q8 = pv[G_FILL] * 256u / 100u;
     clk_tempo = pv[G_TEMPO];
@@ -468,20 +468,20 @@ static void sound_publish(void)
 }
 
 /* ---------------------------------------------------------------------------------------------- the dub desk
- * The 27 keys (outside GLO). White keys, left: ECHO throws A B C 606, then SPRING throws A B C 606. The black keys
- * among them: MUTE A B C 606 (a press: on, a press: off; the dry goes, the echoes ring on). Then KICK (the spring
- * knocked), FREEZE, RUNAWAY, DIVE, SIREN, DROP, HALF, DOUBLE; the black keys there: NEW pattern A B C 606 (at the
+ * The 27 keys (outside GLO). White keys, left: ECHO throws A B C 606, then REVERB throws A B C 606. The black keys
+ * among them: MUTE A B C 606 (a press: on, a press: off; the dry goes, the echoes ring on). Then SNARE (a snare hit,
+ * all of it into the reverb), FREEZE, RUNAWAY, DIVE, SIREN, DROP, HALF, DOUBLE; the black keys there: NEW pattern A B C 606 (at the
  * next loop). The throws and the effects last as long as the key is held; with SEL's LATCH, until pressed again. */
-enum { A_NONE, A_ECHO, A_SPRING, A_MUTE, A_KICK, A_FREEZE, A_RUN, A_DIVE, A_SIREN, A_DROP, A_HALF, A_DOUBLE, A_NEW,
+enum { A_NONE, A_ECHO, A_REVERB, A_MUTE, A_SNARE, A_FREEZE, A_RUN, A_DIVE, A_SIREN, A_DROP, A_HALF, A_DOUBLE, A_NEW,
        A_BACK };
 static const struct { uint8_t act, trk; } keymap[27] = {
     {A_ECHO, 0}, {A_MUTE, 0}, {A_ECHO, 1}, {A_MUTE, 1}, {A_ECHO, 2}, {A_MUTE, 2}, {A_ECHO, 3},      /* F3 .. B3 */
-    {A_SPRING, 0}, {A_MUTE, 3}, {A_SPRING, 1}, {A_BACK, 0}, {A_SPRING, 2}, {A_SPRING, 3},         /* C4 .. F4 */
-    {A_NEW, 0}, {A_KICK, 0}, {A_NEW, 1}, {A_FREEZE, 0}, {A_NEW, 2}, {A_RUN, 0},                    /* F#4 .. B4 */
+    {A_REVERB, 0}, {A_MUTE, 3}, {A_REVERB, 1}, {A_BACK, 0}, {A_REVERB, 2}, {A_REVERB, 3},         /* C4 .. F4 */
+    {A_NEW, 0}, {A_SNARE, 0}, {A_NEW, 1}, {A_FREEZE, 0}, {A_NEW, 2}, {A_RUN, 0},                    /* F#4 .. B4 */
     {A_DIVE, 0}, {A_NEW, 3}, {A_SIREN, 0}, {A_NONE, 0}, {A_DROP, 0}, {A_HALF, 0}, {A_NONE, 0},     /* C5 .. F#5 */
     {A_DOUBLE, 0},                                                                                  /* G5 */
 };
-static const char *const act_names[] = {"", "ECHO", "SPRING", "MUTE", "SPRING KICK", "FREEZE", "RUNAWAY", "DIVE",
+static const char *const act_names[] = {"", "ECHO", "REVERB", "MUTE", "REVERB SNARE", "FREEZE", "RUNAWAY", "DIVE",
                                         "SIREN", "DROP", "HALF SPEED", "DOUBLE SPEED", "NEW PATTERN", "BACK TO THE KEPT"};
 static uint32_t desk_lit;                       /* the keys whose action is on (their LEDs) */
 static const char *message;
@@ -493,7 +493,7 @@ static volatile uint32_t *act_var(uint8_t act)
 {
     switch (act) {
     case A_ECHO: return &desk_echo;
-    case A_SPRING: return &desk_spring;
+    case A_REVERB: return &desk_rev;
     case A_MUTE: return &desk_mute;
     case A_FREEZE: return &desk_freeze;
     case A_RUN: return &desk_run;
@@ -510,7 +510,7 @@ static void desk_set(uint32_t k, uint8_t on)
     uint8_t act = keymap[k].act, t = keymap[k].trk;
     volatile uint32_t *v = act_var(act);
     if (!v) return;
-    uint32_t bit = act == A_ECHO || act == A_SPRING || act == A_MUTE ? 1u << t : 1u;
+    uint32_t bit = act == A_ECHO || act == A_REVERB || act == A_MUTE ? 1u << t : 1u;
     if (on) *v |= bit; else *v &= ~bit;
     if (on) desk_lit |= 1u << k; else desk_lit &= ~(1u << k);
 }
@@ -521,7 +521,7 @@ static void desk_set(uint32_t k, uint8_t on)
  * lasts at least a 1/16. SWEEP and FILL are knob moves: recorded as they are turned. NEW and BACK are not recorded. */
 #define DUB_TICKS 192u                          /* two bars of 24 ticks a quarter */
 #define DUB_N 192u
-enum { DK_SET, DK_KICK, DK_SWEEP, DK_FILL };
+enum { DK_SET, DK_SNARE, DK_SWEEP, DK_FILL };
 static struct { uint8_t tick, kind, a, b; } dub[DUB_N];
 static uint32_t dub_n, dub_rec_end, dub_last;
 static uint8_t dub_rec, dub_auto;
@@ -556,7 +556,7 @@ static void dub_note(uint8_t kind, uint8_t a, uint8_t b)   /* a move by hand: in
             dub_on_at[a] = ~0u;
             dub_put(off, DK_SET, a, 0);
         }
-    } else if (kind == DK_KICK) dub_put(dub_q16(now), kind, a, b);
+    } else if (kind == DK_SNARE) dub_put(dub_q16(now), kind, a, b);
     else dub_put(now, kind, a, b);
 }
 static void dub_rec_done(void)                  /* the pass is over: what is still held ends where it was let go */
@@ -582,7 +582,7 @@ static void dub_play(void)                      /* each pass of the main loop: t
             if (dub[i].tick != tk) continue;
             switch (dub[i].kind) {
             case DK_SET: desk_set(dub[i].a, dub[i].b); break;
-            case DK_KICK: spring_kicks++; break;
+            case DK_SNARE: rev_snares++; break;
             case DK_SWEEP: pv[G_SWEEP] = dub[i].b; break;
             default: pv[G_FILL] = dub[i].b; break;
             }
@@ -608,10 +608,10 @@ static void desk_action(uint32_t k, uint8_t down)
     if (act == A_NONE) return;
     if (down) {
         char *p = put_str(amsg, act_names[act]);
-        if (act == A_ECHO || act == A_SPRING || act == A_MUTE || act == A_NEW) put_str(put_str(p, " "), trk_names[t]);
+        if (act == A_ECHO || act == A_REVERB || act == A_MUTE || act == A_NEW) put_str(put_str(p, " "), trk_names[t]);
         say(amsg);
     }
-    if (act == A_KICK) { if (down) { spring_kicks++; dub_note(DK_KICK, 0, 0); } return; }
+    if (act == A_SNARE) { if (down) { rev_snares++; dub_note(DK_SNARE, 0, 0); } return; }
     if (act == A_NEW) { if (down) new_pattern(t); return; }
     if (act == A_BACK) {
         if (!down) return;
@@ -653,7 +653,7 @@ static void midi_cc(uint32_t n, uint32_t v)
 /* -------------------------------------------------------------------------------------------- the screen
  * The classic look (look.h): black, a grid of dots, small capitals, thin lines, one colour: SOMNOLENT's is a green,
  * the green of an old scope at night. The pictures: the four tracks as steps; the pattern; the loops drifting apart;
- * the voice's wave and filter; the envelope; the LFO; the echo's repeats and the spring; the notes of the scale. */
+ * the voice's wave and filter; the envelope; the LFO; the echo's repeats and the reverb; the notes of the scale. */
 #define LK_SIGNAL RGB(96, 214, 140)
 #include "look.h"
 #include "somnolent_boot_logo.h"
@@ -733,7 +733,7 @@ static void fmt_hz(char *b, int32_t pitch)
 static const char *param_label(uint8_t id)
 {
     if (id >= G_TIME) {
-        static const char *const g[] = {"TIME", "FEEDBACK", "TONE", "SPRING", "KEY", "SCALE", "TEMPO", "SWING",
+        static const char *const g[] = {"TIME", "FEEDBACK", "TONE", "REVERB", "KEY", "SCALE", "TEMPO", "SWING",
                                         "MIDI CH", "SYNC", "SWEEP", "FILL"};
         return g[id - G_TIME];
     }
@@ -764,7 +764,7 @@ static void fmt_param(char *b, uint8_t id)
         case G_CH: if (v) fmt(b, v, ""); else put_str(b, "OMNI"); return;
         case G_SYNC: put_str(b, v ? "INTERNAL" : "AUTO"); return;
         case G_TONE: fmt_hz(b, 60 * 256 + v * 170); return;
-        case G_SPRING: put_str(b, v < 34u ? "SHORT" : v < 67u ? "MEDIUM" : "LONG"); return;
+        case G_REVERB: put_str(b, v < 34u ? "SHORT" : v < 67u ? "MEDIUM" : "LONG"); return;
         case G_SWEEP: if (v == 50u) put_str(b, "0"); else put_num(b, (int32_t)v - 50, 1); return;
         default: if (!v) put_str(b, "OFF"); else fmt(b, v, "%"); return;
         }
@@ -889,9 +889,14 @@ static void draw_home_pic(void)
     lk_pic_begin();
     for (uint32_t t = 0; t < NTRK; t++) {
         int32_t y = (int32_t)t * 32, lx = 0;
-        uint8_t muted = desk_mute >> t & 1u, thrown = (desk_echo | desk_spring) >> t & 1u;
+        uint8_t muted = desk_mute >> t & 1u, thrown = (desk_echo | desk_rev) >> t & 1u;
         if (t == sel_trk) box(16, y, (int32_t)LK_W - 16, 30, LK_DIM);
         lk_label(lx, y + 10, t == T606 ? "6" : trk_names[t], thrown ? LK_SIGNAL : muted ? LK_FAINT : t == sel_trk ? LK_INK : LK_DIM);
+        if (t < NSYN && trk_oct[t]) {           /* (its octave, when moved) */
+            char o[4];
+            put_num(o, trk_oct[t], 1);
+            lk_label(lx, y + 20, o, LK_SIGNAL);
+        }
         int32_t sh = send_pub[t] * 24 / 32768;  /* the send to the echo now: a hairline */
         if (sh > 0) cv_rect(10, y + 27 - sh, 1, sh, thrown ? LK_SIGNAL : LK_DIM);
         if (t == T606) draw_drum_steps(18, y + 2, (int32_t)LK_W - 20, 28, muted, 0);
@@ -1087,14 +1092,17 @@ static void draw_lfo_pic(void)
 }
 
 /* --- FX: the echo's repeats (one sound, then its echoes as long as TIME apart, each as loud as FEEDBACK leaves it,
- * darker with TONE), the spring under them; which tracks are thrown, which muted. FX 2: the sends */
-static void spring_coil(int32_t x0, int32_t x1, int32_t y, int32_t amp, uint16_t c)
+ * darker with TONE), the reverb under them (a cloud as long as its size); which tracks are thrown, which muted.
+ * FX 2: the sends */
+static void reverb_cloud(int32_t x0, int32_t x1, int32_t y, int32_t size, uint16_t c)
 {
-    int32_t px = x0, py = y;
-    for (int32_t x = x0 + 3, k = 0; x <= x1; x += 3, k++) {
-        int32_t ny = y + (k & 1 ? amp : -amp);
-        cv_line(px, py, x, ny, c);
-        px = x; py = ny;
+    uint32_t r = 0x2545F491u;                   /* (the same grains every time) */
+    int32_t len = (x1 - x0) * (30 + size * 70 / 100) / 100;
+    for (int32_t i = 0; i < 260; i++) {
+        r = r * 1664525u + 1013904223u;
+        int32_t x = (int32_t)(r >> 16) % (x1 - x0), yy = (int32_t)(r >> 8 & 15u) - 7;
+        if (x > len || (int32_t)(r & 255u) * len < x * 256) continue;   /* (thinner to the right, as a tail fades) */
+        cv_pset(x0 + x, y + yy, x < len / 4 ? c : lk_blend(LK_BG, c, 256 - x * 200 / (len + 1)));
     }
 }
 static void draw_fx_pic(void)
@@ -1132,18 +1140,17 @@ static void draw_fx_pic(void)
     if (el > 0) cv_rect(0, base - clampi(el, 0, 52), 1, clampi(el, 0, 52), LK_SIGNAL);
     lk_label(0, 0, desk_freeze ? "FREEZE" : desk_run ? "RUNAWAY" : desk_half ? "HALF SPEED" : desk_double ? "DOUBLE SPEED" : "ECHO",
              desk_freeze || desk_run || desk_half || desk_double ? LK_SIGNAL : LK_DIM);
-    /* the spring */
-    int32_t sa = 3 + pv[G_SPRING] * 4 / 100;
-    spring_coil(0, W - 60, 84, sa, spring_pub > 400 ? lk_blend(LK_GREY, LK_SIGNAL, clampi(spring_pub / 40, 0, 256)) : LK_GREY);
-    lk_label(W - 52, 80, "SPRING", LK_DIM);
+    /* the reverb */
+    reverb_cloud(0, W - 60, 82, pv[G_REVERB], rev_pub > 400 ? lk_blend(LK_GREY, LK_SIGNAL, clampi(rev_pub / 40, 0, 256)) : LK_GREY);
+    lk_label(W - 52, 78, "REVERB", LK_DIM);
     /* the desk */
     for (uint32_t t = 0; t < NTRK; t++) {
         int32_t cx = (int32_t)t * (W / 4);
-        uint8_t e = desk_echo >> t & 1u, s = desk_spring >> t & 1u, m = desk_mute >> t & 1u;
+        uint8_t e = desk_echo >> t & 1u, s = desk_rev >> t & 1u, m = desk_mute >> t & 1u;
         lk_label(cx, 96, trk_names[t], m ? LK_FAINT : LK_INK);
         int32_t ex = cx + text_w(&LK_TINY, trk_names[t]) + 6;
         lk_label(ex, 96, "E", e ? LK_SIGNAL : LK_FAINT);
-        lk_label(ex + 10, 96, "S", s ? LK_SIGNAL : LK_FAINT);
+        lk_label(ex + 10, 96, "R", s ? LK_SIGNAL : LK_FAINT);
         if (m) lk_label(cx, 106, "MUTE", LK_DIM);
     }
     /* the dub loop: two bars, a tick where a move goes on, the playhead */
@@ -1154,7 +1161,7 @@ static void draw_fx_pic(void)
         for (uint32_t i = 0; i < dub_n; i++) {
             if (dub[i].kind == DK_SET && !dub[i].b) continue;
             int32_t x = (int32_t)dub[i].tick * (W - 1) / (int32_t)DUB_TICKS;
-            cv_rect(x, y - 3, 1, dub[i].kind == DK_SET || dub[i].kind == DK_KICK ? 3 : 1, LK_INK);
+            cv_rect(x, y - 3, 1, dub[i].kind == DK_SET || dub[i].kind == DK_SNARE ? 3 : 1, LK_INK);
         }
         if (clk_run) cv_rect((int32_t)(clk_tick % DUB_TICKS) * (W - 1) / (int32_t)DUB_TICKS, y - 4, 1, 5, LK_SIGNAL);
     }
@@ -1284,7 +1291,7 @@ static void draw_hint(uint8_t page)
         return;
     case P_ARP: lk_footer(lock_on ? "HOLD SAVE: UNLOCK" : "ARP AGAIN: A NEW PATTERN", LK_DIM); return;
     case P_SEQ: lk_footer("SELECT KNOB: THE TRACK", LK_DIM); return;
-    case P_FX: lk_footer(fx_page2 ? "FX: THE ECHO AND THE SPRING" : "FX AGAIN: THE SENDS", LK_DIM); return;
+    case P_FX: lk_footer(fx_page2 ? "FX: THE ECHO AND THE REVERB" : "FX AGAIN: THE SENDS", LK_DIM); return;
     case P_GLO: lk_footer(glo_page2 ? "GLO: KEY AND SCALE" : "KEYS: THE KEY   GLO: PAGE 2", LK_DIM); return;
     default: lk_footer("SELECT KNOB: THE TRACK", LK_DIM); return;
     }
@@ -1297,7 +1304,8 @@ static uint32_t page_state(uint8_t page)
     MIX(sel_trk); MIX(fx_page2); MIX(glo_page2); MIX(scale_now.scale); MIX(pv[G_KEY]); MIX(lock_on);
     for (uint32_t i = 0; i < NP; i++) MIX(pv[i]);
     for (uint32_t t = 0; t < NTRK; t++) { MIX(step_pub[t]); MIX(gen_hash[t]); }
-    MIX(seed_pending); MIX(desk_echo); MIX(desk_spring); MIX(desk_mute);
+    MIX(seed_pending); MIX(desk_echo); MIX(desk_rev); MIX(desk_mute);
+    for (uint32_t t = 0; t < NSYN; t++) MIX(trk_oct[t]);
     switch (page) {
     case P_HOME: for (uint32_t t = 0; t < NTRK; t++) MIX(send_pub[t] >> 11); break;
     case P_ARP: for (uint32_t t = 0; t < NTRK; t++) MIX(mutations[t]); break;
@@ -1305,7 +1313,7 @@ static uint32_t page_state(uint8_t page)
     case P_EDIT: MIX(cut_pub[sel_trk % NSYN] >> 6); MIX(env_pub[T606] > 600); break;
     case P_ENV: MIX(env_pub[sel_trk] >> 10); break;
     case P_LFO: MIX(lfo_pub[sel_trk % NSYN] >> 10); break;
-    case P_FX: MIX(dub_n); MIX(dub_rec); if (dub_n || dub_rec) MIX(clk_tick / 2u); MIX(echo_pub >> 10); MIX(spring_pub >> 10); MIX(desk_freeze); MIX(desk_run); MIX(desk_half); MIX(desk_double);
+    case P_FX: MIX(dub_n); MIX(dub_rec); if (dub_n || dub_rec) MIX(clk_tick / 2u); MIX(echo_pub >> 10); MIX(rev_pub >> 10); MIX(desk_freeze); MIX(desk_run); MIX(desk_half); MIX(desk_double);
         for (uint32_t t = 0; t < NTRK; t++) MIX(send_pub[t] >> 10);
         break;
     default: break;
@@ -1392,10 +1400,13 @@ static void app_main(void)
                     page = to;
                 }
                 if (i == BTN_OCT_DOWN || i == BTN_OCT_UP) {
-                    oct_shift = step_clamp(oct_shift, i == BTN_OCT_UP ? 1 : -1, -2, 2);
-                    char *p = put_str(msg, "A B C: OCTAVE ");
-                    if (oct_shift) put_num(p, oct_shift, 1); else put_str(p, "0");
-                    say(msg);
+                    if (sel_trk == T606) say("OCTAVES: A, B AND C (SELECT ONE)");
+                    else {
+                        trk_oct[sel_trk] = step_clamp(trk_oct[sel_trk], i == BTN_OCT_UP ? 1 : -1, -2, 2);
+                        char *p = put_str(put_str(put_str(msg, trk_names[sel_trk]), ": OCTAVE "), "");
+                        if (trk_oct[sel_trk]) put_num(p, trk_oct[sel_trk], 1); else put_str(p, "0");
+                        say(msg);
+                    }
                 }
             }
             if ((held_b & bit) && !(long_done & bit) && now - held_since[i] >= LONG_MS && !(b & bit)) {
@@ -1518,10 +1529,10 @@ static void app_main(void)
         static uint32_t beat_seen, beat_t;
         if (clk_ui_beat != beat_seen) { beat_seen = clk_ui_beat; beat_t = now; }
         fm1_led_key(BTN_FX, page == P_FX);
-        fm1_led_key_glow(BTN_FX, desk_echo || desk_spring || echo_pub > 300);
+        fm1_led_key_glow(BTN_FX, desk_echo || desk_rev || echo_pub > 300);
         fm1_led_key(BTN_SEL, latch_on);
-        fm1_led_key(BTN_OCT_UP, oct_shift > 0);
-        fm1_led_key(BTN_OCT_DOWN, oct_shift < 0);
+        fm1_led_key(BTN_OCT_UP, sel_trk < NSYN && trk_oct[sel_trk] > 0);
+        fm1_led_key(BTN_OCT_DOWN, sel_trk < NSYN && trk_oct[sel_trk] < 0);
         fm1_led_key(BTN_PLAY, clk_run && now - beat_t > 90u);
         fm1_led_key(BTN_REC, dub_rec ? (now / 250u) % 2u == 0 : dub_n != 0);
         fm1_led_key(BTN_HOME, page == P_HOME || lim_pub < 26000);

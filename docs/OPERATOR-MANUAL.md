@@ -2,10 +2,10 @@
 
 ## The idea in one minute
 
-<p align="center"><img src="screenshots/boot.png" width="320" alt="The boot screen: a crescent moon drawn as one green arc and its echoes, fainter and closer together as they slide away; SOMNOLENT in spaced capitals, ACID DUB MACHINE under it"></p>
+<p align="center"><img src="screenshots/boot.png" width="320" alt="The boot screen: a crescent moon drawn as one green arc and its echoes, fainter and closer together as they slide away; SOMNOLENT in spaced capitals"></p>
 
 SOMNOLENT is a small **acid dub machine**: three little monosynths in the manner of the **Roland MC‑202**, a drum
-machine in the manner of the **TR‑606**, and a **dub desk** with a tape echo and a spring reverb. Slow, hypnotic,
+machine in the manner of the **TR‑606**, and a **dub desk** with a tape echo and a reverb. Slow, hypnotic,
 "somnolent acid", as the people who play three or four of these boxes at once call it.
 
 - **Nobody programs a note.** Each track **makes up its own pattern** and plays it over and over, changing a step now
@@ -19,7 +19,7 @@ machine in the manner of the **TR‑606**, and a **dub desk** with a tape echo a
   back together, and the music never quite repeats.
 - **FILL**: one knob (**PRESETS**) adds fills and variations to all four tracks: ghost notes, octave jumps, rolls, a
   crash. Turn it back to 0 and the patterns are exactly as they were.
-- **The keys are a dub desk**: hold a key to **throw** a track into the echo or the spring, the way dub engineers do,
+- **The keys are a dub desk**: hold a key to **throw** a track into the echo or the reverb, the way dub engineers do,
   mute tracks and let their echoes ring, **FREEZE** the echo, let it **RUN AWAY**, **DIVE** the whole mix, sound the
   **SIREN**. **REC** records two bars of your moves and plays them back by itself, snapped to the beat: a second pair of
   hands on the desk.
@@ -33,9 +33,9 @@ machine in the manner of the **TR‑606**, and a **dub desk** with a tape echo a
        ▼                                                                        ▼
   A, B, C: saw / pulse / noise + SUB ─► 4-pole filter (RESO, ENV MOD) ─► ADSR      606: 7 drums
        │                                                                        │
-       └───────────────► THE DUB DESK: MUTE, SEND, THROW (echo, spring), DROP ◄──┘
+       └───────────────► THE DUB DESK: MUTE, SEND, THROW (echo, reverb), DROP ◄──┘
                               │                 │
-                       TAPE ECHO ─────► SPRING   SIREN
+                       TAPE ECHO ─────► REVERB   SIREN
                               └──► DIVE ─► LIMITER ─► out
 ```
 
@@ -62,13 +62,13 @@ machine in the manner of the **TR‑606**, and a **dub desk** with a tape echo a
 | **LFO** | **LFO**: RATE, DEPTH, TO, ENV MOD. The 606: **TUNING** of KICK, SNARE, TOMS, HATS. |
 | **ARP** | **PATTERN** (the 606: **BEAT**): the generator. DENSITY, GLIDE, ACCENT, RANGE (the 606: DENSITY, OFFBEAT, ACCENT, VARY). **ARP again: a new pattern** for the track. **Hold ARP: new patterns for all four.** |
 | **SEQ** | **LOOP**: LENGTH, RATE, MUTATE, SHIFT. |
-| **FX** | **DUB FX**: TIME, FEEDBACK, TONE, SPRING. **FX again: SENDS** of A, B, C, 606. |
+| **FX** | **DUB FX**: TIME, FEEDBACK, TONE, REVERB. **FX again: SENDS** of A, B, C, 606. |
 | **GLO** | **GLOBAL**: KEY, SCALE, TEMPO, SWING; on this page the keys choose the KEY. **GLO again: GLOBAL 2**: MIDI CH, SYNC, SWEEP, FILL. |
 | **SEL** | **LATCH**: the throw keys stay on when you let go, and go off when pressed again. SEL again: back to holding. |
 | **SAVE** | **Tap: KEEP** the four patterns as they are now (in memory: the key D#4 brings them back). **Hold: LOCK**, the patterns stop mutating (hold again: they mutate again). Nothing is ever saved in flash. |
 | **PLAY** | Start, stop. **Hold PLAY**: every track back to its first step, together. |
 | **REC** | **The dub loop**: two bars of your moves on the desk recorded, then played back every two bars. REC again: two more bars on top. **Hold REC: clear it.** |
-| **OCT− / OCT+** | The three voices an octave down or up (−2 .. +2). |
+| **OCT− / OCT+** | The **selected** voice (A, B or C: SELECT) an octave down or up (−2 .. +2), each on its own. A voice moved shows its octave under its letter on HOME. |
 
 | Encoder | |
 | --- | --- |
@@ -89,7 +89,7 @@ look at another track.
 The four tracks, one lane each. In a voice's lane each **note** is a short bar, as high as its pitch; an **accent** is
 thicker and brighter, a **slide** a thin line into the note. In the 606's lane the hits are dots. The **step playing
 now** is green in each lane, so you can watch the loops drift apart. The track **SELECT** shows has a box around it.
-A track's letter turns **green** while it is **thrown** to the echo or the spring, and grey while it is **muted**; the
+A track's letter turns **green** while it is **thrown** to the echo or the reverb, and grey while it is **muted**; the
 hairline beside it is how much of it goes to the echo now.
 
 - **CUTOFF A, B, C**: each voice's filter. Down: dark and round; up: bright and buzzy.
@@ -197,7 +197,7 @@ green line where the music is now. Give the tracks different lengths and rates a
 ## FX: dub fx and the sends
 
 <p align="center">
-  <img src="screenshots/dubfx.png" width="320" alt="DUB FX: ECHO; a tall line and its repeats, shorter and shorter, evenly spaced; under it a spring drawn as a zigzag, SPRING; A E S B E S C E S 606 E S, the S after A and the E after B green; at the bottom the dub loop, a green line across with ticks where moves were recorded and a green playhead; TIME 1/8 D, FEEDBACK 56%, TONE 1.5 KHZ, SPRING MEDIUM">
+  <img src="screenshots/dubfx.png" width="320" alt="DUB FX: ECHO; a tall line and its repeats, shorter and shorter, evenly spaced; under it the reverb as a cloud of grains fading to the right, REVERB; A E R B E R C E R 606 E R, the R after A and the E after B green; at the bottom the dub loop, a green line across with ticks where moves were recorded and a green playhead; TIME 1/8 D, FEEDBACK 56%, TONE 1.5 KHZ, REVERB MEDIUM">
   <img src="screenshots/sends.png" width="320" alt="SENDS: ALWAYS TO THE ECHO; four tall boxes A, B, C, 606, each filled as far as its send; A OFF, B 22%, C 50%, 606 12%">
 </p>
 
@@ -208,10 +208,12 @@ green line where the music is now. Give the tracks different lengths and rates a
   real tape echo.
 - **FEEDBACK**: how many repeats.
 - **TONE**: how dark they get.
-- **SPRING**: the spring tank's size. The spring gets the **spring throws** and a little of the echo.
+- **REVERB**: the reverb's size, SHORT to LONG (the same reverb as REMANENCE, TELLURION and VERBATIM). It gets the
+  **reverb throws**, the **reverb snare** and a little of the echo.
 
 The picture: the repeats as lines, as far apart as TIME and as tall as FEEDBACK leaves them (green: the echo sounding
-now), the spring, and the desk: each track, **E** green while it is thrown to the echo, **S** to the spring, **MUTE**
+now), the reverb (a cloud as long as its size, green while it rings), and the desk: each track, **E** green while it
+is thrown to the echo, **R** to the reverb, **MUTE**
 under a muted one. At the bottom, once you have used REC, the **dub loop**: two bars, a tick for each recorded move,
 the green playhead (the whole line green while it records).
 
@@ -246,24 +248,25 @@ it is on.
 | **G3** | ECHO B | **G#3** | MUTE B |
 | **A3** | ECHO C | **A#3** | MUTE C |
 | **B3** | ECHO 606 | **C#4** | MUTE 606 |
-| **C4** | SPRING A | **D#4** | **BACK** to the kept patterns |
+| **C4** | REVERB A | **D#4** | **BACK** to the kept patterns |
 | | | **F#4** | NEW pattern A |
-| **D4** | SPRING B | **G#4** | NEW pattern B |
-| **E4** | SPRING C | **A#4** | NEW pattern C |
-| **F4** | SPRING 606 | **C#5** | NEW beat 606 |
-| **G4** | **KICK**: the spring knocked | **A4** | **FREEZE** |
+| **D4** | REVERB B | **G#4** | NEW pattern B |
+| **E4** | REVERB C | **A#4** | NEW pattern C |
+| **F4** | REVERB 606 | **C#5** | NEW beat 606 |
+| **G4** | **SNARE**: a reverb snare | **A4** | **FREEZE** |
 | **B4** | **RUNAWAY** | **C5** | **DIVE** |
 | **D5** | **SIREN** | **E5** | **DROP** |
 | **F5** | **HALF** speed | **G5** | **DOUBLE** speed |
 
-- **ECHO, SPRING**: a **throw**. While you hold the key, that track goes **all the way** into the echo (or the spring);
+- **ECHO, REVERB**: a **throw**. While you hold the key, that track goes **all the way** into the echo (or the reverb);
   let go and what went in **rings on** and fades. Short throws on single hits are the dub engineer's trick.
 - **MUTE**: a press: off, a press: on. The track's dry sound goes, but its **echoes ring on**.
-- **KICK**: knocks the spring tank: the crash of a spring reverb kicked.
+- **SNARE**: a snare hit (the 606's), all of it thrown into the reverb: the big dub snare that blooms and fades. Its
+  tone and length follow the 606's SNARE settings and REVERB.
 - **FREEZE**: the echo goes round and round with nothing new coming in. Let go and it fades.
 - **RUNAWAY**: the echo feeds itself and grows into a roar (the limiter keeps it safe). Let go and it calms down.
 - **DIVE**: a high‑pass rises on the whole mix, thinning it out; let go and the bass drops back in.
-- **SIREN**: the dub siren, a square sweeping up and down, half of it into the echo.
+- **SIREN**: the dub siren, a square sweeping up and down, half of it into the echo. Let go and it fades out completely.
 - **DROP**: everything but the kick, while held (their echoes go on).
 - **HALF, DOUBLE**: the tape slows down or speeds up while held: the echoes drop an octave or rise one, and slide back.
 - **NEW**: a new pattern for that track (at its next loop), without going to the ARP page.
@@ -283,7 +286,7 @@ press: hands free for the knobs. SEL again: back to holding.
 ## REC: the dub loop
 
 Press **REC** while it plays: for the next **two bars**, your moves on the desk are recorded: the **throws** to the echo
-and the spring, the **mutes**, **KICK**, **FREEZE**, **RUNAWAY**, **DIVE**, the **SIREN**, **DROP**, **HALF** and
+and the reverb, the **mutes**, **SNARE**, **FREEZE**, **RUNAWAY**, **DIVE**, the **SIREN**, **DROP**, **HALF** and
 **DOUBLE**, and the **SWEEP** and **FILL** knobs. Then the loop **plays them back every two bars** by itself (REC lit),
 while you play on top. NEW and BACK are not recorded.
 

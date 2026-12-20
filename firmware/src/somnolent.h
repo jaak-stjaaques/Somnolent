@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* SOMNOLENT's sound: three small monosynths in the manner of the MC-202's voice, a drum machine in the manner of the
- * TR-606, a tape echo, a spring, and the dub desk that throws them into it. Everything here runs in the audio
+ * TR-606, a tape echo, a reverb, and the dub desk that throws them into it. Everything here runs in the audio
  * interrupt (or is set up for it by the main loop).
  *
  *   THE TRACKS     A, B, C: one voice each, monophonic, never stealing from the others. Each plays its own pattern
@@ -15,10 +15,11 @@
  *                  to 0, the patterns are as they were; the same position always gives the same fill. Fills gather
  *                  at the end of each track's loop.
  *   THE DUB DESK   each track's dry level (MUTE: the dry goes, the echoes already sent ring on), a send to the echo
- *                  (SEND, plus THROW while a key is held) and a throw to the spring. The echo: a tape echo, its time
+ *                  (SEND, plus THROW while a key is held) and a throw to the reverb. The echo: a tape echo, its time
  *                  on the beat, the repeats darker and thinner each time, a little wow; turn TIME and the repeats bend
  *                  in pitch on their way. FREEZE (the loop goes round with nothing new), RUNAWAY (it feeds itself),
- *                  HALF and DOUBLE (the tape slows or speeds while held). The spring: a tank, KICK knocks it. A siren.
+ *                  HALF and DOUBLE (the tape slows or speeds while held). The reverb (the one of REMANENCE, TELLURION,
+ *                  VERBATIM): SNARE sends a snare into it, all the way. A siren.
  *                  DIVE: a high-pass rising on the whole mix while held. DROP: everything but the kick, dry.
  *   THE LIMITER    last: a DC blocker, a peak limiter, a soft ceiling (from PALME).
  *
@@ -95,7 +96,7 @@ static const char *const rate_names[] = {"1/4", "1/8", "1/8 T", "1/16", "1/16 T"
 static volatile uint8_t trk_len[NTRK] = {16, 16, 12, 16}, trk_rate[NTRK] = {RATE_16, RATE_16, RATE_16, RATE_16};
 static volatile uint8_t trk_shift[NTRK];
 static volatile int32_t trk_reg[NSYN] = {-12, 0, 12};   /* each voice's register (semitones): A low, C high */
-static volatile int32_t oct_shift;              /* OCT- / OCT+: the three voices, in octaves */
+static volatile int32_t trk_oct[NSYN];         /* OCT- / OCT+: each voice's own octave (-2 .. +2) */
 static volatile uint32_t fill_q8;               /* FILL: 0..256 */
 static volatile uint32_t fill_seed = 0x5EEDF111u;
 static volatile uint32_t swing_pct = 50;        /* GLO SWING: 50 (straight) .. 75 */
@@ -130,11 +131,11 @@ static volatile int32_t send_q15[NTRK];         /* FX 2: each track's constant s
 static volatile uint32_t echo_len_q8 = 22050u << 8;   /* TIME: the echo's length (Q8 frames), from the tempo */
 static volatile int32_t echo_fb_q15 = 18000;    /* FEEDBACK */
 static volatile uint32_t echo_tone_k = 20000;   /* TONE: the low-pass in the loop (Q16) */
-static volatile int32_t rev_size_q15 = 16000;   /* SPRING */
+static volatile int32_t rev_size_q15 = 16000;   /* REVERB: its size */
 /* the desk (the keys): bit t = track t */
-static volatile uint32_t desk_echo, desk_spring, desk_mute;
+static volatile uint32_t desk_echo, desk_rev, desk_mute;
 static volatile uint32_t desk_freeze, desk_run, desk_half, desk_double, desk_dive, desk_siren, desk_drop;
-static volatile uint32_t spring_kicks;          /* counts KICK presses */
+static volatile uint32_t rev_snares;            /* counts SNARE presses (a snare into the reverb) */
 static volatile int32_t level_q15 = 22000;
 
 /* for the screen */
@@ -145,7 +146,7 @@ static volatile int32_t env_pub[NTRK];          /* how loud each track is now (Q
 static volatile int32_t fill_pub[NTRK];         /* 1: the step just played was a fill's */
 static volatile int32_t cut_pub[NSYN];          /* each filter's cutoff now (a pitch) */
 static volatile int32_t lfo_pub[NSYN];
-static volatile int32_t echo_pub, spring_pub, echo_len_pub, lim_pub = Q15;
+static volatile int32_t echo_pub, rev_pub, echo_len_pub, lim_pub = Q15;
 static volatile int32_t send_pub[NTRK];         /* each track's send to the echo now (Q15, with the throws) */
 
 /* MIDI out: the notes the tracks play (A, B, C on channels 1, 2, 3; the 606 on 10), queued here, sent by the main loop */
@@ -274,7 +275,7 @@ static void fire_syn(uint32_t t, uint32_t s, uint32_t sf)
         if (on && (h >> 4 & 255u) < thr / 3u) { acc = 1; fill_pub[t] = 1; }
     }
     if (!on) return;
-    int32_t pitch = seq_pitch_of(deg) + (oct * 12 + trk_reg[t] + oct_shift * 12) * 256;
+    int32_t pitch = seq_pitch_of(deg) + (oct * 12 + trk_reg[t] + trk_oct[t] * 12) * 256;
     pitch = clampi(pitch, 24 * 256, 108 * 256);
     /* the gate: half the step, or the whole of it when the next step slides from this one (legato) */
     step_t nx = pat_syn[t][(i + 1u) % len];
@@ -371,15 +372,14 @@ static int16_t echo_buf[ECHO_N] POOL;
 static uint32_t echo_w;
 static int32_t echo_d_q8 = 22050 << 8;          /* the head's distance now (Q8 frames): it moves to TIME slowly */
 static int32_t echo_lp, echo_hp, echo_fb_now, wow_ph, echo_env;
-/* the spring (from PALME's RÉSONANCE): three allpasses smear it (the drip), then four combs and two allpasses */
+/* the reverb (REMANENCE's, TELLURION's, VERBATIM's): four long combs, each with a low-pass in its loop, then two
+ * allpasses for each side; REVERB sets its size */
 #define RV_C 4u
 #define RV_A 4u
-static const uint16_t rv_comb_len[RV_C] = {2203, 2477, 1957, 2713};
+static const uint16_t rv_comb_len[RV_C] = {3203, 3407, 2957, 3613};
 static const uint16_t rv_ap_len[RV_A] = {556, 441, 579, 337};
-static const uint16_t sp_len[3] = {113, 179, 241};
-static int32_t rv_comb[RV_C][4096] POOL;
-static int32_t rv_ap[RV_A][1024] POOL;
-static int32_t sp_ap[3][256] POOL;
+static int16_t rv_comb[RV_C][4096] POOL;
+static int16_t rv_ap[RV_A][1024] POOL;
 static uint32_t rv_w;
 static int32_t rv_lp[RV_C];
 static uint32_t rv_quiet;
@@ -388,18 +388,17 @@ static inline int32_t allpass(uint32_t i, int32_t x)
     uint32_t L = rv_ap_len[i];
     int32_t d = rv_ap[i][(rv_w - L) & 1023u];
     int32_t v = x + (d >> 1);
-    rv_ap[i][rv_w & 1023u] = clampi(v, -(1 << 24), 1 << 24);
+    rv_ap[i][rv_w & 1023u] = (int16_t)clampi(v, -32767, 32767);
     return d - (v >> 1);
 }
-static inline int32_t spring_ap(uint32_t i, int32_t x)
+static inline void ease(int32_t *v, int32_t to, int32_t div)   /* a step of 1/div of the way, all the way there */
 {
-    int32_t d = sp_ap[i][(rv_w - sp_len[i]) & 255u];
-    int32_t v = x + mul15(d, 19661);
-    sp_ap[i][rv_w & 255u] = clampi(v, -(1 << 24), 1 << 24);
-    return d - mul15(v, 19661);
+    int32_t d = (to - *v) / div;
+    if (!d && to != *v) d = to > *v ? 1 : -1;
+    *v += d;
 }
-static int32_t kick_burst;                      /* KICK: the tank knocked (a short rush) */
-static uint32_t kicks_seen;
+static uint32_t snares_seen;
+static int32_t snare_rev;                       /* SNARE: the snare that goes to the reverb, all the way (Q15) */
 static uint32_t siren_ph, siren_lfo;
 static int32_t siren_amp;
 static int32_t dive_k, dive_z1[2], dive_z2[2];  /* DIVE: the high-pass's coefficient now (Q16), its two stages */
@@ -484,15 +483,15 @@ static void somnolent_block(int32_t *out, uint32_t frames)
         /* ---- the desk: gains eased to their targets (a block), then in straight lines over the frames */
         int32_t gd0[NTRK], gdd[NTRK], gs0[NTRK], gsd[NTRK], gr0[NTRK], grd[NTRK];
         for (uint32_t t = 0; t < NTRK; t++) {
-            int32_t td = desk_mute >> t & 1u ? 0 : Q15, ts = send_q15[t], tr = desk_spring >> t & 1u ? Q15 : 0;
+            int32_t td = desk_mute >> t & 1u ? 0 : Q15, ts = send_q15[t], tr = desk_rev >> t & 1u ? Q15 : 0;
             if (desk_echo >> t & 1u) ts = Q15;
-            gd0[t] = g_dry[t]; g_dry[t] += (td - g_dry[t]) / 8; gdd[t] = (g_dry[t] - gd0[t]) / (int32_t)SUB;
-            gs0[t] = g_send[t]; g_send[t] += (ts - g_send[t]) / 8; gsd[t] = (g_send[t] - gs0[t]) / (int32_t)SUB;
-            gr0[t] = g_spr[t]; g_spr[t] += (tr - g_spr[t]) / 8; grd[t] = (g_spr[t] - gr0[t]) / (int32_t)SUB;
+            gd0[t] = g_dry[t]; ease(&g_dry[t], td, 8); gdd[t] = (g_dry[t] - gd0[t]) / (int32_t)SUB;
+            gs0[t] = g_send[t]; ease(&g_send[t], ts, 8); gsd[t] = (g_send[t] - gs0[t]) / (int32_t)SUB;
+            gr0[t] = g_spr[t]; ease(&g_spr[t], tr, 8); grd[t] = (g_spr[t] - gr0[t]) / (int32_t)SUB;
             send_pub[t] = g_send[t];
         }
         int32_t gdr0 = g_drop;
-        g_drop += ((desk_drop ? 0 : Q15) - g_drop) / 8;
+        ease(&g_drop, desk_drop ? 0 : Q15, 8);
         int32_t gdrd = (g_drop - gdr0) / (int32_t)SUB;
 
         /* ---- the echo: where the head goes (TIME; HALF, DOUBLE), the feedback (RUNAWAY, FREEZE) */
@@ -501,25 +500,25 @@ static void somnolent_block(int32_t *out, uint32_t frames)
         if (desk_double) d_tgt /= 2;
         d_tgt = clampi(d_tgt, 64 << 8, (int32_t)(ECHO_N - 2400u) << 8);
         int32_t fb_tgt = desk_run ? 37000 : echo_fb_q15;
-        echo_fb_now += (fb_tgt - echo_fb_now) / (desk_run ? 400 : 24);
+        ease(&echo_fb_now, fb_tgt, desk_run ? 400 : 24);
         uint8_t freeze = desk_freeze != 0;
         uint32_t tone = echo_tone_k;
         wow_ph += 1100;                         /* (the tape's wow: 0.7 Hz, a few hundredths of a ms) */
         int32_t wow = mul15(sinq((uint32_t)wow_ph << 10), 6 << 8);
         /* the siren, the dive */
-        siren_amp += ((desk_siren ? 9000 : 0) - siren_amp) / 64;
+        ease(&siren_amp, desk_siren ? 9000 : 0, 64);   /* (then off: all the way to 0, silent) */
         siren_lfo += 1300000u;
         int32_t siren_pitch = 78 * 256 + mul15(sinq(siren_lfo), 9 * 256);
         uint32_t sinc = pitch_inc(siren_pitch);
         int32_t dk_tgt = desk_dive ? (int32_t)lp_k[4 * 84] : (int32_t)lp_k[4 * 16];
-        dive_k += (dk_tgt - dive_k) / (desk_dive ? 600 : 60);
-        if (kicks_seen != spring_kicks) { kicks_seen = spring_kicks; kick_burst = Q15; }
-        /* the spring's numbers */
+        ease(&dive_k, dk_tgt, desk_dive ? 600 : 60);
+        if (snares_seen != rev_snares) { snares_seen = rev_snares; drum_hit(D_SD, Q15); snare_rev = Q15; }
+        /* the reverb's numbers */
         int32_t rsize = rev_size_q15;
-        int32_t rfb = 21000 + (int32_t)(((int64_t)rsize * 9500) >> 15);
+        int32_t rfb = 23500 + (int32_t)(((int64_t)rsize * 8600) >> 15);
         int32_t rdamp = 7000 + (int32_t)(((int64_t)(Q15 - rsize) * 12000) >> 15);
         uint32_t rlen[RV_C];
-        for (uint32_t c = 0; c < RV_C; c++) rlen[c] = (uint32_t)rv_comb_len[c] * (9830u + ((uint32_t)rsize * 22937u >> 15)) >> 15;
+        for (uint32_t c = 0; c < RV_C; c++) rlen[c] = 900u + (((uint32_t)rv_comb_len[c] - 900u) * ((uint32_t)rsize >> 3) >> 12);
         int32_t epk = 0, rpk = 0, rraw = 0, lvl = level_q15;
         uint8_t r_run = rv_quiet <= 2000u;
 
@@ -551,7 +550,7 @@ static void somnolent_block(int32_t *out, uint32_t frames)
                 sy[t] = mul15(mul15(mul15(v->y4, comp[t]), a), syn_gain[t]);
             }
             /* ---- the drums */
-            int32_t kick = 0, kit = 0;
+            int32_t kick = 0, kit = 0, sn = 0;
             if (drums_live) {
                 for (uint32_t d = 0; d < NDRUM; d++) dr[d].env = (int32_t)(((int64_t)dr[d].env * fall[d]) >> 30);
                 int32_t nz = (int32_t)rnd_next(&noise_s) - 32768;
@@ -561,7 +560,6 @@ static void somnolent_block(int32_t *out, uint32_t frames)
                     kick = mul15(mul15(softq(k + (k >> 1)), dr[D_BD].env), dl[D_BD]);
                 }
                 /* the snare: two tones and a burst of noise, brighter */
-                int32_t sn = 0;
                 if (dr[D_SD].env > 4) {
                     dr[D_SD].ph += sinc1; dr[D_SD].ph2 += sinc2;
                     int32_t tone = (sinq(dr[D_SD].ph) + sinq(dr[D_SD].ph2)) >> 1;
@@ -593,7 +591,7 @@ static void somnolent_block(int32_t *out, uint32_t frames)
                 }
                 kit = sn + tm + ht;
             }
-            /* ---- the desk: dry, and what goes to the echo and the spring */
+            /* ---- the desk: dry, and what goes to the echo and the reverb */
             int32_t gd[NTRK], gsn[NTRK], grn[NTRK];
             for (uint32_t t = 0; t < NTRK; t++) {
                 gd[t] = gd0[t] + gdd[t] * (int32_t)s;
@@ -639,30 +637,28 @@ static void somnolent_block(int32_t *out, uint32_t frames)
             L += ey;
             R += ey2;
 
-            /* ---- the spring: the throws, a little of the echo, KICK */
+            /* ---- the reverb: the throws, a little of the echo, SNARE */
             int32_t rl = 0, rr = 0;
             int32_t rin = (rsend >> 1) + (ey >> 3);
-            if (kick_burst) {
-                int32_t nz = (int32_t)rnd_next(&noise_s) - 32768;
-                rin += mul15(nz, kick_burst) + (kick_burst > 30000 ? 20000 : 0);
-                kick_burst -= (kick_burst >> 9) + 1;
-                if (kick_burst < 0) kick_burst = 0;
+            if (snare_rev) {
+                rin += mul15(sn, snare_rev) * 8;   /* (all of it, and then some: the dub snare blooms) */
+                snare_rev = dr[D_SD].env > 30 ? snare_rev : 0;
             }
             if (rin) r_run = 1;
             if (r_run) {
-                rin = spring_ap(2, spring_ap(1, spring_ap(0, rin >> 1)));
+                rin >>= 2;
                 int32_t racc = 0;
                 for (uint32_t c = 0; c < RV_C; c++) {
                     int32_t d = rv_comb[c][(rv_w - rlen[c]) & 4095u];
                     rv_lp[c] += (int32_t)(((int64_t)(d - rv_lp[c]) * (Q15 - rdamp)) >> 15);
-                    rv_comb[c][rv_w & 4095u] = clampi(rin + mul15r(rv_lp[c], rfb), -(1 << 24), 1 << 24);
+                    rv_comb[c][rv_w & 4095u] = (int16_t)clampi(rin + mul15(rv_lp[c], rfb), -32767, 32767);
                     racc += d;
                 }
                 racc >>= 1;
                 int32_t ra = iabs(racc);
                 if (ra > rraw) rraw = ra;
-                rl = allpass(1, allpass(0, racc));
-                rr = allpass(3, allpass(2, racc));
+                rl = allpass(1, allpass(0, racc)) * 2;
+                rr = allpass(3, allpass(2, racc)) * 2;
                 rv_w++;
                 int32_t ar = iabs(rl);
                 if (ar > rpk) rpk = ar;
@@ -698,12 +694,12 @@ static void somnolent_block(int32_t *out, uint32_t frames)
                 out[2u * (b + s) + c] += v;
             }
         }
-        /* the spring, near silent with nothing coming in for a while, rests (its last trace cleared) */
-        if (r_run && rraw < 4) { if (++rv_quiet > 2000u) { memset(rv_comb, 0, sizeof rv_comb); memset(rv_ap, 0, sizeof rv_ap); memset(sp_ap, 0, sizeof sp_ap); for (uint32_t c = 0; c < RV_C; c++) rv_lp[c] = 0; } }
+        /* the reverb, near silent with nothing coming in for a while, rests (its last trace cleared) */
+        if (r_run && rraw < 4) { if (++rv_quiet > 2000u) { memset(rv_comb, 0, sizeof rv_comb); memset(rv_ap, 0, sizeof rv_ap); for (uint32_t c = 0; c < RV_C; c++) rv_lp[c] = 0; } }
         else rv_quiet = 0;
         echo_env += epk > echo_env ? (epk - echo_env) >> 2 : (epk - echo_env) >> 6;
         echo_pub = echo_env;
-        spring_pub += rpk > spring_pub ? (rpk - spring_pub) >> 2 : (rpk - spring_pub) >> 6;
+        rev_pub += rpk > rev_pub ? (rpk - rev_pub) >> 2 : (rpk - rev_pub) >> 6;
         echo_len_pub = echo_d_q8 >> 8;
         int32_t dsum = 0;
         for (uint32_t d = 0; d < NDRUM; d++) dsum += mul15(dr[d].env, dpar.lev_q15[d]);
