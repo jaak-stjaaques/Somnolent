@@ -5,8 +5,7 @@
 
 The logo, in the classic look: black; a crescent moon made of echoes: one bright arc, green, and its repeats sliding
 away from it, each fainter and each closer to the one before, as a dub delay's repeats are; register marks at its
-corners; under it SOMNOLENT in spaced capitals and ACID DUB MACHINE in small ones. The firmware writes the version
-under it (lk_footer)."""
+corners; under it SOMNOLENT in spaced capitals, nothing else. The firmware writes the version under it (lk_footer)."""
 
 import math
 from itertools import groupby
@@ -41,7 +40,6 @@ def spaced(x, y, s, font, fill, track):
 
 
 spaced(12 * S, 176 * S, "SOMNOLENT", title, INK, 4.2 * S)
-spaced(13 * S, 206 * S, "ACID DUB MACHINE", tiny, DIM, 1.2 * S)
 
 # ---- the moon: the first arc (the sound), then its echoes: each a little fainter, each a little closer to the last
 CX, CY, R = 128, 98, 54

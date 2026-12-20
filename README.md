@@ -1,19 +1,19 @@
 # SOMNOLENT
 
 <p align="center">
-  <img src="docs/screenshots/boot.png" width="320" alt="SOMNOLENT boot screen: a crescent moon drawn as one green arc and its echoes, fainter and closer together as they slide away; SOMNOLENT, ACID DUB MACHINE">
+  <img src="docs/screenshots/boot.png" width="320" alt="SOMNOLENT boot screen: a crescent moon drawn as one green arc and its echoes, fainter and closer together as they slide away; SOMNOLENT">
   <img src="docs/screenshots/home.png" width="320" alt="HOME: four lanes A, B, C and the 606, each a row of short bars at the pitch of their notes, the steps playing green, lane A in a box; CUTOFF A, CUTOFF B, CUTOFF C, DENSITY">
 </p>
 <p align="center">
   <img src="docs/screenshots/pattern.png" width="320" alt="PATTERN B: the generated acid line, short bars at their pitch, the step playing green; DENSITY, GLIDE, ACCENT, RANGE">
-  <img src="docs/screenshots/dubfx.png" width="320" alt="DUB FX: an echo and its repeats, a spring, the desk showing which tracks are thrown to the echo and the spring; TIME 1/8 D, FEEDBACK, TONE, SPRING">
+  <img src="docs/screenshots/dubfx.png" width="320" alt="DUB FX: an echo and its repeats, the reverb as a cloud of grains, the desk showing which tracks are thrown to the echo and the reverb, the dub loop; TIME 1/8 D, FEEDBACK, TONE, REVERB">
 </p>
 
 > [!WARNING]
 > Tested on a real FM-1, but use at your own risk.
 
 SOMNOLENT is an **acid dub machine** for the **M‑VAVE FM‑1**: three monosynths in the manner of the **MC‑202**, a
-drum machine in the manner of the **TR‑606**, and a **dub desk** with a tape echo and a spring. Slow, hypnotic,
+drum machine in the manner of the **TR‑606**, and a **dub desk** with a tape echo and a reverb. Slow, hypnotic,
 somnolent acid. Nobody programs a note: the machine plays itself, and you play the machine.
 
 - **Patterns that write themselves**: each track makes up its own pattern from a seed and four knobs (DENSITY, GLIDE,
@@ -25,9 +25,9 @@ somnolent acid. Nobody programs a note: the machine plays itself, and you play t
 - **Every track its own LENGTH, RATE and SHIFT**: the loops drift apart and come back. SWING.
 - **FILL** on one knob: ghost notes, octave jumps, slides, ratchets, snare rolls, tom runs, a crash. Back to 0: the
   patterns exactly as they were.
-- **The keys are a dub desk**: throw any track into the **tape echo** or the **spring** while a key is held, mute
+- **The keys are a dub desk**: throw any track into the **tape echo** or the **reverb** while a key is held, mute
   tracks and let their echoes ring, **FREEZE**, **RUNAWAY**, **DIVE**, **DROP**, the **SIREN**, the tape at **HALF** or
-  **DOUBLE** speed, kick the spring. **LATCH** on SEL. **REC** records two bars of your moves, snapped to the beat,
+  **DOUBLE** speed, a **reverb snare**. **LATCH** on SEL. **REC** records two bars of your moves, snapped to the beat,
   and plays them back by itself.
 - **SAVE keeps** the patterns you like (in memory); **BACK** brings them back after you have wandered off.
 - **Nothing is saved**: every session starts somewhere new.
@@ -36,7 +36,7 @@ somnolent acid. Nobody programs a note: the machine plays itself, and you play t
 
 [Read the operator manual](docs/OPERATOR-MANUAL.md) · [Credits and licenses](LICENSING.md) · [Changelog](CHANGELOG.md)
 
-**Version 0.0.2** builds as `somnolent_0.0.2.fwsc` (on the `build` branch; a tagged release: `somnolent-0.0.2.fwsc`).
+**Version 0.0.3** builds as `somnolent_0.0.3.fwsc` (on the `build` branch; a tagged release: `somnolent-0.0.3.fwsc`).
 The host tests and the sound check pass.
 
 ## Build
@@ -45,7 +45,8 @@ SOMNOLENT builds like [Dinghy](https://github.com/zvenson/dinghy), the platform 
 Pillow, the JieLi toolchain (`tools/get_toolchain.sh`) and three files of the JieLi AC79 SDK, then `sh build.sh`
 (macOS: through Docker). `sh tests/run_host.sh` runs SOMNOLENT on your computer: the screens as PNG, the sound as WAV;
 `python3 tests/sound_check.py` checks that it plays, that every note is in the scale, that FILL comes back to the same
-patterns, the throws, FREEZE, the mutes, the worst case and the silence after. Every push to `main` builds the package
+patterns, KEEP and BACK, the dub loop, the throws, FREEZE, the mutes, the octaves, the reverb snare, the siren fading
+out, the worst case and the silence after. Every push to `main` builds the package
 on GitHub and leaves it on the `build` branch. A release is a pull request that raises the version and adds to the
 changelog: merging it tags it and publishes the release.
 
@@ -53,8 +54,9 @@ changelog: merging it tags it and publishes the release.
 
 SOMNOLENT is written on [Dinghy](https://github.com/zvenson/dinghy) by zvenson (its platform, MIDI clock sync, MIDI,
 mirror and backup kit), which carries the [Felucca](https://github.com/hugelton/Felucca) and
-[SLOOP](https://github.com/isod89/sloop-fm1) platform work. Its look, scales, spring and limiter come from
-[PALME](https://github.com/jaak-stjaaques/Palme) and [SCANLINE](https://github.com/jaak-stjaaques/Scanline). The screen
+[SLOOP](https://github.com/isod89/sloop-fm1) platform work. Its look, scales and limiter come from
+[PALME](https://github.com/jaak-stjaaques/Palme) and [SCANLINE](https://github.com/jaak-stjaaques/Scanline), its reverb from
+[REMANENCE](https://github.com/jaak-stjaaques/Remanence). The screen
 type is [Inter](https://github.com/rsms/inter). The MC‑202 and the TR‑606 are Roland's; SOMNOLENT copies none of their
 circuits or recordings, and is not made or endorsed by Roland.
 

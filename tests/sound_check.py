@@ -14,8 +14,11 @@
   DUB LOOP  REC records a mute (A off for a bar, then on); every two bars after, the loop does it again by itself
   ECHO      a voice thrown to the echo rings on after STOP; not thrown, it stops; FREEZE holds the echo
   MUTE      a muted track's echoes ring on, then die away
-  WORST     every throw, FILL 100, RUNAWAY, the SIREN, KICK, HALF, all at once: under the limiter's ceiling
-  QUIET     everything stopped: the echo and the spring ring down to silence
+  OCTAVES   OCT+ with A selected: A an octave up, B and C as they were
+  SNARE     the REVERB SNARE key: a snare, and the reverb ringing after it
+  SIREN     the siren held, then let go: it fades away completely (silence a few seconds later)
+  WORST     every throw, FILL 100, RUNAWAY, the SIREN, SNARE, HALF, all at once: under the limiter's ceiling
+  QUIET     everything stopped: the echo and the reverb ring down to silence
 A scenario FAILS when PEAK > 27000 (the soft ceiling: 26000 and a little), the DC > 300, a note is out of the scale,
 something is silent that should sound, or something above does not happen. The WAVs: build/host/check/."""
 import array
@@ -34,9 +37,9 @@ OCT_DN, OCT_UP, FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC = 
 E_SEL, E_ALG, K1, K2, K3, K4, E_PRE = range(7)
 # the desk's keys (bits)
 ECHO = [0, 2, 4, 6]
-SPRING = [7, 9, 11, 12]
+REVERB = [7, 9, 11, 12]
 MUTE = [1, 3, 5, 8]
-KICK, FREEZE, RUNAWAY, DIVE, SIREN, DROP, HALF, DOUBLE = 14, 16, 18, 19, 21, 23, 24, 26
+SNARE, FREEZE, RUNAWAY, DIVE, SIREN, DROP, HALF, DOUBLE = 14, 16, 18, 19, 21, 23, 24, 26
 BACK = 10
 fails = []
 
@@ -228,20 +231,42 @@ def mute():
 def worst():
     print("WORST")
     lines = ["1000 btn 12", f"1100 enc {E_PRE} 50", "1200 btn 2", f"1300 enc {K2} 50", f"1400 enc {K4} 50",
-             f"2000 keys {keys(*ECHO, *SPRING)}", f"4000 keys {keys(*ECHO, *SPRING, RUNAWAY, SIREN)}",
-             f"6000 keys {keys(*ECHO, *SPRING, RUNAWAY, SIREN, HALF, KICK)}", f"7000 keys {keys(*ECHO, *SPRING, RUNAWAY, DIVE)}",
+             f"2000 keys {keys(*ECHO, *REVERB)}", f"4000 keys {keys(*ECHO, *REVERB, RUNAWAY, SIREN)}",
+             f"6000 keys {keys(*ECHO, *REVERB, RUNAWAY, SIREN, HALF, SNARE)}", f"7000 keys {keys(*ECHO, *REVERB, RUNAWAY, DIVE)}",
              f"9000 keys {keys(DROP, DOUBLE)}", "10000 keys 0"]
     a, _ = run("worst", lines, 12000)
     measure("everything at once", a, 1, 12)
 
 
+def octaves():
+    print("OCTAVES")
+    lines = ["900 btndown 9", "950 btnup 9", "1000 btn 12", "6000 btn 1"]   # (LOCK, then A: OCT+ at 6 s)
+    _, midi = run("octaves", lines, 11000)
+    for ch, name, d in ((0, "A", 12), (1, "B", 0), (2, "C", 0)):
+        a = sorted({m[2] for m in midi if 1500 <= m[0] < 5500 and m[1] == 0x90 + ch and m[3] > 0})
+        b = sorted({m[2] for m in midi if 6500 <= m[0] < 10500 and m[1] == 0x90 + ch and m[3] > 0})
+        check(a and [n + d for n in a] == b, f"{name}: {'an octave up' if d else 'as it was'}")
+
+
+def snare_siren():
+    print("SNARE, SIREN")
+    a, _ = run("snare", [f"1000 keys {keys(SNARE)}", "1050 keys 0"], 4000)
+    l = db(rms(seg(a, 1.6, 2.6)))
+    print(f"        the reverb 0.6 .. 1.6 s after the snare: {l:.1f} dB")
+    check(l > -60, "REVERB SNARE: the reverb rings after the snare")
+    a, _ = run("siren", [f"1000 keys {keys(SIREN)}", f"3000 keys 0"], 16000)
+    l0, l1 = db(rms(seg(a, 1.5, 2.5))), db(rms(seg(a, 13, 16)))
+    print(f"        the siren held {l0:.1f} dB, 10 s after it was let go {l1:.1f} dB")
+    check(l0 > -40 and l1 < -90, "SIREN: let go, it fades away completely")
+
+
 def quiet():
     print("QUIET")
-    lines = ["1000 btn 12", f"2000 keys {keys(*ECHO, *SPRING)}", "4000 btn 12", f"4100 keys {keys(KICK)}", "4200 keys 0"]
+    lines = ["1000 btn 12", f"2000 keys {keys(*ECHO, *REVERB)}", "4000 btn 12", f"4100 keys {keys(SNARE)}", "4200 keys 0"]
     a, _ = run("quiet", lines, 20000)
     l = db(rms(seg(a, 18, 20)))
     print(f"        14 s after STOP: {l:.1f} dB")
-    check(l < -80, "stopped: the echo and the spring ring down to silence")
+    check(l < -80, "stopped: the echo and the reverb ring down to silence")
 
 
 build()
@@ -252,6 +277,8 @@ keep()
 dub_loop()
 echo()
 mute()
+octaves()
+snare_siren()
 worst()
 quiet()
 print("\n" + ("ALL PASSED" if not fails else f"{len(fails)} FAILED"))

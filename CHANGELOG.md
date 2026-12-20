@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.0.3
+
+- **The reverb** of REMANENCE, TELLURION and VERBATIM in place of the spring: the REVERB throws (C4 .. F4), the REVERB
+  knob (its size) on DUB FX, a cloud of grains in the picture, **R** for a reverb throw on the desk.
+- **REVERB SNARE** (G4) in place of SPRING KICK: a 606 snare thrown all the way into the reverb, the dub snare that
+  blooms and fades. It can be recorded in the dub loop.
+- **The SIREN fades out completely** once let go (it went on playing, very quietly, after the first use). The same fix
+  for every fade on the desk (mutes, sends, DROP, RUNAWAY, DIVE): each now goes all the way.
+- **OCT− / OCT+: each voice on its own**: they move the selected voice (A, B or C) an octave down or up; HOME shows a
+  moved voice's octave under its letter.
+- The boot screen: only the moon, the name and the version (no line under the name), on GitHub too.
+- The sound check: the octaves, the reverb snare, the siren fading to silence.
+
 ## 0.0.2
 
 SAVE and REC get real jobs.
