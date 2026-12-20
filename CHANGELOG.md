@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.2
+
+SAVE and REC get real jobs.
+
+- **SAVE, a tap: KEEP.** The four patterns as they are (seeds, PATTERN knobs, mutations) kept in memory; the key **D#4**
+  (**BACK**) brings them back, each track at its next loop. **Hold SAVE: LOCK** (it was a tap).
+- **REC: the dub loop.** Two bars of your moves on the desk (throws, mutes, KICK, FREEZE, RUNAWAY, DIVE, SIREN, DROP,
+  HALF, DOUBLE, the SWEEP and the FILL) recorded, then played back every two bars while you play on top. The moves you
+  switch on snap to the nearest 1/16 of the swung grid, each at least a 1/16 long; the knobs are recorded as turned.
+  REC again: two more bars on top; hold REC: clear. On the DUB FX page, the loop and its playhead.
+- The sound check: KEEP and BACK, and the dub loop repeating a recorded move.
+
 ## 0.0.1
 
 The first SOMNOLENT, on Dinghy (taken from PALME 0.0.2's platform and look): an acid dub machine. See

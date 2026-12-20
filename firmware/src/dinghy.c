@@ -155,6 +155,8 @@ static void defaults_into(void)
  * changes a step or two now and then, at the end of a loop (SAVE: LOCK stops it). */
 static uint32_t seed[NTRK], seed_next[NTRK];
 static uint8_t seed_pending;                    /* bit t: a new pattern waits for the track's next loop */
+static uint8_t back_pending;                    /* bit t: BACK (the kept pattern) waits for the track's next loop */
+static void back_one(uint32_t t);
 static uint32_t gen_hash[NTRK] = {~0u, ~0u, ~0u, ~0u};
 static uint32_t rnd_s = 0x1234567u;
 static uint8_t lock_on, latch_on;
@@ -289,6 +291,11 @@ static void loops_poll(void)
         uint32_t l = loop_pub[t];
         if (l == loops_seen[t]) continue;
         loops_seen[t] = l;
+        if (back_pending >> t & 1u) {           /* BACK: the kept pattern, with the loop */
+            back_pending &= (uint8_t)~(1u << t);
+            back_one(t);
+            continue;
+        }
         if (seed_pending >> t & 1u) {           /* ARP again: the new pattern starts with the loop */
             seed_pending &= (uint8_t)~(1u << t);
             seed[t] = seed_next[t];
@@ -305,6 +312,45 @@ static void new_pattern(uint32_t t)
     seed_next[t] = rnd_next(&rnd_s) << 16 ^ rnd_next(&rnd_s) ^ fm1_ms * 2654435761u;
     if (clk_run) seed_pending |= (uint8_t)(1u << t);
     else { seed[t] = seed_next[t]; gen_hash[t] = ~0u; }
+}
+
+/* SAVE (a tap): KEEP. The four patterns as they are now (their seeds, their knobs, the steps with their mutations)
+ * held in memory, never in flash: BACK (the key D#4) brings them back, each track at its next loop. */
+static struct {
+    uint8_t ok;
+    uint32_t seed[NTRK];
+    uint8_t gp[NTRK][4];
+    step_t syn[NSYN][STEPS];
+    uint8_t drum[STEPS];
+    uint32_t pool[NSYN][6], pool_n[NSYN];
+} kept;
+static const uint8_t gen_k[4] = {K_DENS, K_GLIDE, K_ACC, K_RANGE};
+static void keep_now(void)
+{
+    for (uint32_t t = 0; t < NTRK; t++) {
+        kept.seed[t] = seed[t];
+        for (uint32_t i = 0; i < 4u; i++) kept.gp[t][i] = PV(t, gen_k[i]);
+    }
+    for (uint32_t t = 0; t < NSYN; t++) {
+        for (uint32_t i = 0; i < STEPS; i++) kept.syn[t][i] = pat_syn[t][i];
+        for (uint32_t i = 0; i < 6u; i++) kept.pool[t][i] = pool_of[t][i];
+        kept.pool_n[t] = pool_n[t];
+    }
+    for (uint32_t i = 0; i < STEPS; i++) kept.drum[i] = pat_drum[i];
+    kept.ok = 1;
+}
+static void back_one(uint32_t t)
+{
+    seed[t] = kept.seed[t];
+    for (uint32_t i = 0; i < 4u; i++) PV(t, gen_k[i]) = kept.gp[t][i];
+    if (t == T606) for (uint32_t i = 0; i < STEPS; i++) pat_drum[i] = kept.drum[i];
+    else {
+        for (uint32_t i = 0; i < STEPS; i++) pat_syn[t][i] = kept.syn[t][i];
+        for (uint32_t i = 0; i < 6u; i++) pool_of[t][i] = kept.pool[t][i];
+        pool_n[t] = kept.pool_n[t];
+    }
+    gen_hash[t] = gen_key(t);                   /* (as they are: not made again from the seed, the mutations kept) */
+    seed_pending &= (uint8_t)~(1u << t);
 }
 
 /* the scale: a degree (0 = the root) -> a pitch (the key in GLO) */
@@ -426,16 +472,17 @@ static void sound_publish(void)
  * among them: MUTE A B C 606 (a press: on, a press: off; the dry goes, the echoes ring on). Then KICK (the spring
  * knocked), FREEZE, RUNAWAY, DIVE, SIREN, DROP, HALF, DOUBLE; the black keys there: NEW pattern A B C 606 (at the
  * next loop). The throws and the effects last as long as the key is held; with SEL's LATCH, until pressed again. */
-enum { A_NONE, A_ECHO, A_SPRING, A_MUTE, A_KICK, A_FREEZE, A_RUN, A_DIVE, A_SIREN, A_DROP, A_HALF, A_DOUBLE, A_NEW };
+enum { A_NONE, A_ECHO, A_SPRING, A_MUTE, A_KICK, A_FREEZE, A_RUN, A_DIVE, A_SIREN, A_DROP, A_HALF, A_DOUBLE, A_NEW,
+       A_BACK };
 static const struct { uint8_t act, trk; } keymap[27] = {
     {A_ECHO, 0}, {A_MUTE, 0}, {A_ECHO, 1}, {A_MUTE, 1}, {A_ECHO, 2}, {A_MUTE, 2}, {A_ECHO, 3},      /* F3 .. B3 */
-    {A_SPRING, 0}, {A_MUTE, 3}, {A_SPRING, 1}, {A_NONE, 0}, {A_SPRING, 2}, {A_SPRING, 3},         /* C4 .. F4 */
+    {A_SPRING, 0}, {A_MUTE, 3}, {A_SPRING, 1}, {A_BACK, 0}, {A_SPRING, 2}, {A_SPRING, 3},         /* C4 .. F4 */
     {A_NEW, 0}, {A_KICK, 0}, {A_NEW, 1}, {A_FREEZE, 0}, {A_NEW, 2}, {A_RUN, 0},                    /* F#4 .. B4 */
     {A_DIVE, 0}, {A_NEW, 3}, {A_SIREN, 0}, {A_NONE, 0}, {A_DROP, 0}, {A_HALF, 0}, {A_NONE, 0},     /* C5 .. F#5 */
     {A_DOUBLE, 0},                                                                                  /* G5 */
 };
 static const char *const act_names[] = {"", "ECHO", "SPRING", "MUTE", "SPRING KICK", "FREEZE", "RUNAWAY", "DIVE",
-                                        "SIREN", "DROP", "HALF SPEED", "DOUBLE SPEED", "NEW PATTERN"};
+                                        "SIREN", "DROP", "HALF SPEED", "DOUBLE SPEED", "NEW PATTERN", "BACK TO THE KEPT"};
 static uint32_t desk_lit;                       /* the keys whose action is on (their LEDs) */
 static const char *message;
 static uint32_t message_at;
@@ -467,6 +514,93 @@ static void desk_set(uint32_t k, uint8_t on)
     if (on) *v |= bit; else *v &= ~bit;
     if (on) desk_lit |= 1u << k; else desk_lit &= ~(1u << k);
 }
+/* ---------------------------------------------------------------------------------------------- the dub loop
+ * REC: two bars of your moves on the desk are recorded, then played back every two bars while you go on (REC again:
+ * another pass, on top; hold REC: the loop cleared). The throws, mutes and effects snap to the nearest 1/16 (on the
+ * swung grid, as the tracks play), so a press a little late still catches the hit it was aimed at, every time; each
+ * lasts at least a 1/16. SWEEP and FILL are knob moves: recorded as they are turned. NEW and BACK are not recorded. */
+#define DUB_TICKS 192u                          /* two bars of 24 ticks a quarter */
+#define DUB_N 192u
+enum { DK_SET, DK_KICK, DK_SWEEP, DK_FILL };
+static struct { uint8_t tick, kind, a, b; } dub[DUB_N];
+static uint32_t dub_n, dub_rec_end, dub_last;
+static uint8_t dub_rec, dub_auto;
+static uint32_t dub_on_at[27];                  /* where a recorded key went on (unwrapped, quantized); ~0: not on */
+static uint32_t dub_q16(uint32_t abs)           /* the nearest 1/16 of the swung grid, unwrapped ticks */
+{
+    uint32_t late = (pv[G_SWING] - 50u) * 6u / 50u, g = abs / 6u, best = abs, bd = ~0u;
+    for (uint32_t k = g ? g - 1u : 0u; k <= g + 1u; k++) {
+        uint32_t p = k * 6u + (k & 1u ? late : 0u), d = p > abs ? p - abs : abs - p;
+        if (d < bd) { bd = d; best = p; }
+    }
+    return best;
+}
+static void dub_put(uint32_t abs, uint8_t kind, uint8_t a, uint8_t b)
+{
+    uint8_t tk = (uint8_t)(abs % DUB_TICKS);
+    if (kind == DK_SWEEP || kind == DK_FILL)    /* (a knob turned fast: one value a tick) */
+        for (uint32_t i = dub_n; i-- > 0;) if (dub[i].tick == tk && dub[i].kind == kind) { dub[i].b = b; return; }
+    if (dub_n >= DUB_N) return;
+    dub[dub_n].tick = tk; dub[dub_n].kind = kind; dub[dub_n].a = a; dub[dub_n].b = b;
+    dub_n++;
+}
+static void dub_note(uint8_t kind, uint8_t a, uint8_t b)   /* a move by hand: into the loop while REC records */
+{
+    if (!dub_rec || dub_auto || !clk_run) return;
+    uint32_t now = clk_tick;
+    if (kind == DK_SET) {
+        if (b) { uint32_t q = dub_q16(now); dub_on_at[a] = q; dub_put(q, DK_SET, a, 1); }
+        else {
+            uint32_t on = dub_on_at[a], off = now;
+            if (on != ~0u && off < on + 6u) off = on + 6u;   /* (at least a 1/16) */
+            dub_on_at[a] = ~0u;
+            dub_put(off, DK_SET, a, 0);
+        }
+    } else if (kind == DK_KICK) dub_put(dub_q16(now), kind, a, b);
+    else dub_put(now, kind, a, b);
+}
+static void dub_rec_done(void)                  /* the pass is over: what is still held ends where it was let go */
+{
+    for (uint32_t k = 0; k < 27u; k++)
+        if (dub_on_at[k] != ~0u) { dub_put(dub_rec_end > dub_on_at[k] + 6u ? dub_rec_end : dub_on_at[k] + 6u, DK_SET, (uint8_t)k, 0); dub_on_at[k] = ~0u; }
+    dub_rec = 0;
+}
+static void desk_set(uint32_t k, uint8_t on);
+static void dub_play(void)                      /* each pass of the main loop: the moves of the ticks gone by */
+{
+    static uint8_t seen;
+    if (!clk_run) { seen = 0; if (dub_rec) dub_rec_done(); return; }
+    uint32_t now = clk_tick;
+    if (dub_rec && now >= dub_rec_end) { dub_rec_done(); say("DUB LOOP: IT PLAYS BACK"); }
+    uint32_t from = seen && now >= dub_last ? dub_last + 1u : now;   /* (a new start: from where the clock is) */
+    if (now >= from && now - from > DUB_TICKS) from = now - DUB_TICKS;
+    seen = 1;
+    dub_auto = 1;
+    for (uint32_t t = from; t <= now; t++) {
+        uint8_t tk = (uint8_t)(t % DUB_TICKS);
+        for (uint32_t i = 0; i < dub_n; i++) {
+            if (dub[i].tick != tk) continue;
+            switch (dub[i].kind) {
+            case DK_SET: desk_set(dub[i].a, dub[i].b); break;
+            case DK_KICK: spring_kicks++; break;
+            case DK_SWEEP: pv[G_SWEEP] = dub[i].b; break;
+            default: pv[G_FILL] = dub[i].b; break;
+            }
+        }
+    }
+    dub_auto = 0;
+    dub_last = now;
+}
+static void dub_clear(uint32_t keys_down)
+{
+    dub_n = 0;
+    if (dub_rec) { dub_rec = 0; }
+    for (uint32_t k = 0; k < 27u; k++) {
+        dub_on_at[k] = ~0u;
+        if ((desk_lit >> k & 1u) && keymap[k].act != A_MUTE && !(keys_down >> k & 1u) && !latch_on) desk_set(k, 0);
+    }
+}
+
 static void desk_action(uint32_t k, uint8_t down)
 {
     if (k >= 27u) return;
@@ -477,11 +611,22 @@ static void desk_action(uint32_t k, uint8_t down)
         if (act == A_ECHO || act == A_SPRING || act == A_MUTE || act == A_NEW) put_str(put_str(p, " "), trk_names[t]);
         say(amsg);
     }
-    if (act == A_KICK) { if (down) spring_kicks++; return; }
+    if (act == A_KICK) { if (down) { spring_kicks++; dub_note(DK_KICK, 0, 0); } return; }
     if (act == A_NEW) { if (down) new_pattern(t); return; }
+    if (act == A_BACK) {
+        if (!down) return;
+        if (!kept.ok) { say("NOTHING KEPT: TAP SAVE FIRST"); return; }
+        if (clk_run) { back_pending = 0x0F; say("BACK TO THE KEPT, AT EACH LOOP"); }
+        else { for (uint32_t i = 0; i < NTRK; i++) back_one(i); say("BACK TO THE KEPT"); }
+        return;
+    }
     uint8_t is_on = desk_lit >> k & 1u;
-    if (act == A_MUTE || latch_on) { if (down) desk_set(k, (uint8_t)!is_on); return; }   /* a toggle */
+    if (act == A_MUTE || latch_on) {            /* a toggle */
+        if (down) { desk_set(k, (uint8_t)!is_on); dub_note(DK_SET, (uint8_t)k, (uint8_t)!is_on); }
+        return;
+    }
     desk_set(k, down);                          /* held */
+    dub_note(DK_SET, (uint8_t)k, down);
 }
 static void latch_off(uint32_t keys_down)
 {
@@ -502,7 +647,7 @@ static void live_panic(void)
 }
 static void midi_cc(uint32_t n, uint32_t v)
 {
-    if (n == 74u) pv[G_SWEEP] = (uint8_t)(v * 100u / 127u);
+    if (n == 74u) { pv[G_SWEEP] = (uint8_t)(v * 100u / 127u); dub_note(DK_SWEEP, 0, pv[G_SWEEP]); }
 }
 
 /* -------------------------------------------------------------------------------------------- the screen
@@ -763,7 +908,8 @@ static void draw_gen_pic(void)
     char b[32];
     put_str(put_num(put_str(b, "SEED "), (int32_t)(seed[t] % 10000u), 0), seed_pending >> t & 1u ? "  NEW AT THE LOOP" : "");
     lk_label(0, 0, b, seed_pending >> t & 1u ? LK_SIGNAL : LK_DIM);
-    if (lock_on) lk_label_right((int32_t)LK_W, 0, "LOCKED", LK_SIGNAL);
+    if (lock_on) lk_label_right((int32_t)LK_W, 0, kept.ok ? "KEPT  LOCKED" : "LOCKED", LK_SIGNAL);
+    else if (kept.ok && back_pending) lk_label_right((int32_t)LK_W, 0, "BACK AT THE LOOP", LK_SIGNAL);
     else { put_num(put_str(b, "MUTATIONS "), (int32_t)mutations[t], 0); lk_label_right((int32_t)LK_W, 0, b, LK_FAINT); }
     if (t == T606) draw_drum_steps(20, 14, (int32_t)LK_W - 20, 112, 0, 1);
     else draw_syn_steps(t, 0, 16, (int32_t)LK_W, 108, 0);
@@ -994,11 +1140,23 @@ static void draw_fx_pic(void)
     for (uint32_t t = 0; t < NTRK; t++) {
         int32_t cx = (int32_t)t * (W / 4);
         uint8_t e = desk_echo >> t & 1u, s = desk_spring >> t & 1u, m = desk_mute >> t & 1u;
-        lk_label(cx, 104, trk_names[t], m ? LK_FAINT : LK_INK);
+        lk_label(cx, 96, trk_names[t], m ? LK_FAINT : LK_INK);
         int32_t ex = cx + text_w(&LK_TINY, trk_names[t]) + 6;
-        lk_label(ex, 104, "E", e ? LK_SIGNAL : LK_FAINT);
-        lk_label(ex + 10, 104, "S", s ? LK_SIGNAL : LK_FAINT);
-        if (m) lk_label(cx, 116, "MUTE", LK_DIM);
+        lk_label(ex, 96, "E", e ? LK_SIGNAL : LK_FAINT);
+        lk_label(ex + 10, 96, "S", s ? LK_SIGNAL : LK_FAINT);
+        if (m) lk_label(cx, 106, "MUTE", LK_DIM);
+    }
+    /* the dub loop: two bars, a tick where a move goes on, the playhead */
+    if (dub_n || dub_rec) {
+        int32_t y = 124;
+        cv_rect(0, y, W, 1, dub_rec ? lk_blend(LK_BG, LK_SIGNAL, 120) : LK_FAINT);
+        for (uint32_t q = 0; q <= 8u; q++) cv_rect((int32_t)q * (W - 1) / 8, y - (q % 4u ? 1 : 2), 1, q % 4u ? 1 : 2, LK_DIM);
+        for (uint32_t i = 0; i < dub_n; i++) {
+            if (dub[i].kind == DK_SET && !dub[i].b) continue;
+            int32_t x = (int32_t)dub[i].tick * (W - 1) / (int32_t)DUB_TICKS;
+            cv_rect(x, y - 3, 1, dub[i].kind == DK_SET || dub[i].kind == DK_KICK ? 3 : 1, LK_INK);
+        }
+        if (clk_run) cv_rect((int32_t)(clk_tick % DUB_TICKS) * (W - 1) / (int32_t)DUB_TICKS, y - 4, 1, 5, LK_SIGNAL);
     }
     lk_pic_end();
 }
@@ -1117,13 +1275,14 @@ static const char *page_name(uint8_t page)
 static void draw_hint(uint8_t page)
 {
     static char b[48];
+    if (dub_rec && (page == P_HOME || page == P_FX)) { lk_footer("REC: YOUR DUB MOVES, 2 BARS", LK_SIGNAL); return; }
     if (latch_on && page == P_HOME) { lk_footer("LATCH: THE THROWS STAY ON", LK_SIGNAL); return; }
     switch (page) {
     case P_HOME:
         if (pv[G_FILL]) { put_str(put_num(put_str(b, "FILL "), pv[G_FILL], 0), "%"); lk_footer(b, LK_SIGNAL); return; }
-        lk_footer(clk_run ? "KEYS: THE DUB DESK" : "PLAY: THE MACHINE PLAYS ITSELF", LK_DIM);
+        lk_footer(!clk_run ? "PLAY: THE MACHINE PLAYS ITSELF" : dub_n ? "THE DUB LOOP PLAYS  HOLD REC: CLEAR" : "KEYS: THE DUB DESK", LK_DIM);
         return;
-    case P_ARP: lk_footer(lock_on ? "SAVE: UNLOCK" : "ARP AGAIN: A NEW PATTERN", LK_DIM); return;
+    case P_ARP: lk_footer(lock_on ? "HOLD SAVE: UNLOCK" : "ARP AGAIN: A NEW PATTERN", LK_DIM); return;
     case P_SEQ: lk_footer("SELECT KNOB: THE TRACK", LK_DIM); return;
     case P_FX: lk_footer(fx_page2 ? "FX: THE ECHO AND THE SPRING" : "FX AGAIN: THE SENDS", LK_DIM); return;
     case P_GLO: lk_footer(glo_page2 ? "GLO: KEY AND SCALE" : "KEYS: THE KEY   GLO: PAGE 2", LK_DIM); return;
@@ -1146,7 +1305,7 @@ static uint32_t page_state(uint8_t page)
     case P_EDIT: MIX(cut_pub[sel_trk % NSYN] >> 6); MIX(env_pub[T606] > 600); break;
     case P_ENV: MIX(env_pub[sel_trk] >> 10); break;
     case P_LFO: MIX(lfo_pub[sel_trk % NSYN] >> 10); break;
-    case P_FX: MIX(echo_pub >> 10); MIX(spring_pub >> 10); MIX(desk_freeze); MIX(desk_run); MIX(desk_half); MIX(desk_double);
+    case P_FX: MIX(dub_n); MIX(dub_rec); if (dub_n || dub_rec) MIX(clk_tick / 2u); MIX(echo_pub >> 10); MIX(spring_pub >> 10); MIX(desk_freeze); MIX(desk_run); MIX(desk_half); MIX(desk_double);
         for (uint32_t t = 0; t < NTRK; t++) MIX(send_pub[t] >> 10);
         break;
     default: break;
@@ -1245,6 +1404,16 @@ static void app_main(void)
                     for (uint32_t t = 0; t < NTRK; t++) new_pattern(t);
                     say(clk_run ? "NEW PATTERNS AT THE LOOP" : "NEW PATTERNS");
                 }
+                if (i == BTN_SAVE) {
+                    long_done |= bit;
+                    lock_on = !lock_on;
+                    say(lock_on ? "LOCKED: THE PATTERNS STAY" : "UNLOCKED: THEY MUTATE AGAIN");
+                }
+                if (i == BTN_REC) {
+                    long_done |= bit;
+                    dub_clear(fm1_in.notes);
+                    say("DUB LOOP CLEARED");
+                }
                 if (i == BTN_PLAY) {
                     long_done |= bit;
                     if (clk_run) { clock_stop(); clock_start(); }
@@ -1267,17 +1436,23 @@ static void app_main(void)
                     }
                     clock_toggle();
                 }
-                if (i == BTN_REC) say("NOTHING TO RECORD: IT PLAYS ITSELF");
+                if (i == BTN_REC) {
+                    if (!clk_run) say("REC: PLAY FIRST, THEN REC");
+                    else if (dub_rec) { dub_rec_end = clk_tick; dub_rec_done(); say("DUB LOOP: IT PLAYS BACK"); }
+                    else {
+                        dub_rec = 1;
+                        dub_rec_end = clk_tick + DUB_TICKS;
+                        for (uint32_t k = 0; k < 27u; k++) dub_on_at[k] = ~0u;
+                        say(dub_n ? "REC: 2 BARS MORE, ON TOP" : "REC: 2 BARS OF DUB MOVES");
+                    }
+                }
+                if (i == BTN_SAVE) { keep_now(); say("KEPT: D#4 BRINGS THEM BACK"); }
                 if (i == BTN_SEL) {
                     latch_on = !latch_on;
                     if (!latch_on) latch_off(keys);
                     say(latch_on ? "LATCH: A KEY ON, A KEY OFF" : "LATCH OFF: HOLD TO THROW");
                 }
             }
-        }
-        if (b & (1u << BTN_SAVE)) {
-            lock_on = !lock_on;
-            say(lock_on ? "LOCKED: THE PATTERNS STAY" : "UNLOCKED: THEY MUTATE AGAIN");
         }
 
         /* ---- encoders: SELECT the track; ALGORITHM the sweep; PRESETS the fill */
@@ -1290,6 +1465,7 @@ static void app_main(void)
         e = fm1_enc_take(ENC_ALGORITHM);
         if (e) {
             pv[G_SWEEP] = (uint8_t)step_clamp(pv[G_SWEEP], e * 2, 0, 100);
+            dub_note(DK_SWEEP, 0, pv[G_SWEEP]);
             char *p = put_str(msg, "SWEEP ");
             if (pv[G_SWEEP] == 50u) put_str(p, "0"); else put_num(p, (int32_t)pv[G_SWEEP] - 50, 1);
             say(msg);
@@ -1297,6 +1473,7 @@ static void app_main(void)
         e = fm1_enc_take(ENC_PRESETS);
         if (e) {
             pv[G_FILL] = (uint8_t)step_clamp(pv[G_FILL], e * 2, 0, 100);
+            dub_note(DK_FILL, 0, pv[G_FILL]);
             if (pv[G_FILL]) put_str(put_num(put_str(msg, "FILL "), pv[G_FILL], 0), "%"); else put_str(msg, "FILL OFF: THE PATTERNS");
             say(msg);
         }
@@ -1321,6 +1498,7 @@ static void app_main(void)
 
         midi_poll(0);
         while (mo_r != mo_w) { uint8_t *m = mo[mo_r % MO]; midi_send(m[0], m[1], m[2]); mo_r++; }   /* (MIDI out) */
+        dub_play();
         gen_poll();
         loops_poll();
         sound_publish();
@@ -1345,7 +1523,7 @@ static void app_main(void)
         fm1_led_key(BTN_OCT_UP, oct_shift > 0);
         fm1_led_key(BTN_OCT_DOWN, oct_shift < 0);
         fm1_led_key(BTN_PLAY, clk_run && now - beat_t > 90u);
-        fm1_led_key(BTN_REC, 0);
+        fm1_led_key(BTN_REC, dub_rec ? (now / 250u) % 2u == 0 : dub_n != 0);
         fm1_led_key(BTN_HOME, page == P_HOME || lim_pub < 26000);
         fm1_led_key(BTN_SEQ, page == P_SEQ);
         fm1_led_key(BTN_EDIT, page == P_EDIT);
@@ -1355,6 +1533,7 @@ static void app_main(void)
         fm1_led_key_glow(BTN_ARP, seed_pending != 0);
         fm1_led_key(BTN_GLO, page == P_GLO);
         fm1_led_key(BTN_SAVE, lock_on);
+        fm1_led_key_glow(BTN_SAVE, kept.ok);
 
         /* ---- the screen */
         if (drawn_page == 0xFF && now - boot_started < BOOT_LOGO_MS && !b && !keys) continue;
@@ -1382,7 +1561,7 @@ static void app_main(void)
         }
         uint32_t fs = (uint32_t)(uintptr_t)message ^ message_at * 31u ^ (uint32_t)page << 3 ^ (uint32_t)latch_on << 9 ^
                       (uint32_t)lock_on << 10 ^ (uint32_t)fx_page2 << 11 ^ (uint32_t)glo_page2 << 12 ^
-                      (uint32_t)clk_run << 13 ^ (uint32_t)pv[G_FILL] << 14;
+                      (uint32_t)clk_run << 13 ^ (uint32_t)pv[G_FILL] << 14 ^ (uint32_t)dub_rec << 22 ^ (uint32_t)(dub_n != 0) << 23;
         if (fs != drawn_footer) {
             if (message) lk_footer(message, LK_INK); else draw_hint(page);
             drawn_footer = fs;

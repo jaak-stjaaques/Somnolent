@@ -21,7 +21,10 @@ machine in the manner of the **TR‑606**, and a **dub desk** with a tape echo a
   crash. Turn it back to 0 and the patterns are exactly as they were.
 - **The keys are a dub desk**: hold a key to **throw** a track into the echo or the spring, the way dub engineers do,
   mute tracks and let their echoes ring, **FREEZE** the echo, let it **RUN AWAY**, **DIVE** the whole mix, sound the
-  **SIREN**.
+  **SIREN**. **REC** records two bars of your moves and plays them back by itself, snapped to the beat: a second pair of
+  hands on the desk.
+- **SAVE keeps** the patterns you are hearing (in memory only); the key **D#4** brings them back after you have
+  wandered off.
 - **Nothing is saved.** Switch it on, it plays something new; switch it off, it is gone.
 
 ```
@@ -46,6 +49,8 @@ machine in the manner of the **TR‑606**, and a **dub desk** with a tape echo a
    its next loop.
 5. Press **GLO** and press a key on the keyboard: the whole machine moves to that **key**.
 6. Press the third black key (**A#3**): **C** is muted, its echoes ring on. Press it again: it comes back.
+7. Press **REC** and play a few throws over the next two bars. Then take your hands off: the machine plays your moves
+   back every two bars. Hold **REC** to clear them.
 
 ## The buttons
 
@@ -60,9 +65,9 @@ machine in the manner of the **TR‑606**, and a **dub desk** with a tape echo a
 | **FX** | **DUB FX**: TIME, FEEDBACK, TONE, SPRING. **FX again: SENDS** of A, B, C, 606. |
 | **GLO** | **GLOBAL**: KEY, SCALE, TEMPO, SWING; on this page the keys choose the KEY. **GLO again: GLOBAL 2**: MIDI CH, SYNC, SWEEP, FILL. |
 | **SEL** | **LATCH**: the throw keys stay on when you let go, and go off when pressed again. SEL again: back to holding. |
-| **SAVE** | **LOCK**: the patterns stop mutating (SAVE again: they mutate again). Nothing is ever saved. |
+| **SAVE** | **Tap: KEEP** the four patterns as they are now (in memory: the key D#4 brings them back). **Hold: LOCK**, the patterns stop mutating (hold again: they mutate again). Nothing is ever saved in flash. |
 | **PLAY** | Start, stop. **Hold PLAY**: every track back to its first step, together. |
-| **REC** | Nothing to record: SOMNOLENT plays itself. |
+| **REC** | **The dub loop**: two bars of your moves on the desk recorded, then played back every two bars. REC again: two more bars on top. **Hold REC: clear it.** |
 | **OCT− / OCT+** | The three voices an octave down or up (−2 .. +2). |
 
 | Encoder | |
@@ -168,7 +173,9 @@ on the eighths, then the sixteenths), **OFFBEAT** (open hats on the off‑beats:
   comes in on time (ARP glows while one waits).
 - **Hold ARP**: new patterns for **all four** tracks.
 
-**MUTATIONS** counts how many times the track changed a step by itself (LOOP: MUTATE). **LOCKED**: SAVE is holding them.
+**MUTATIONS** counts how many times the track changed a step by itself (LOOP: MUTATE). **LOCKED**: SAVE (held) is
+holding them; **KEPT**: a tap on SAVE has kept a set of patterns; **BACK AT THE LOOP**: D#4 was pressed, the kept ones
+are on their way.
 
 ## SEQ: the loop
 
@@ -182,7 +189,7 @@ green line where the music is now. Give the tracks different lengths and rates a
 - **RATE**: how long a step is: **1/4**, **1/8**, **1/8 T** (triplet), **1/16**, **1/16 T**, **1/32**. A track at 1/8
   plays its pattern at half speed.
 - **MUTATE**: how likely the track changes a step or two at the end of each loop (a note, a slide, a rest; for the
-  606, a hat, a snare, a kick). The patterns slowly evolve; **SAVE (LOCK)** stops it.
+  606, a hat, a snare, a kick). The patterns slowly evolve; **hold SAVE (LOCK)** stops it.
 - **SHIFT**: starts the pattern later, 0 to 31 steps: the same pattern, a different groove against the others.
 
 **Hold PLAY** to bring every track back to its first step, all together.
@@ -190,7 +197,7 @@ green line where the music is now. Give the tracks different lengths and rates a
 ## FX: dub fx and the sends
 
 <p align="center">
-  <img src="screenshots/dubfx.png" width="320" alt="DUB FX: ECHO; a tall line and its repeats, shorter and shorter, evenly spaced; under it a spring drawn as a zigzag, SPRING; A E S B E S C E S 606 E S, the S after A and the E after B green; TIME 1/8 D, FEEDBACK 56%, TONE 1.5 KHZ, SPRING MEDIUM">
+  <img src="screenshots/dubfx.png" width="320" alt="DUB FX: ECHO; a tall line and its repeats, shorter and shorter, evenly spaced; under it a spring drawn as a zigzag, SPRING; A E S B E S C E S 606 E S, the S after A and the E after B green; at the bottom the dub loop, a green line across with ticks where moves were recorded and a green playhead; TIME 1/8 D, FEEDBACK 56%, TONE 1.5 KHZ, SPRING MEDIUM">
   <img src="screenshots/sends.png" width="320" alt="SENDS: ALWAYS TO THE ECHO; four tall boxes A, B, C, 606, each filled as far as its send; A OFF, B 22%, C 50%, 606 12%">
 </p>
 
@@ -205,7 +212,8 @@ green line where the music is now. Give the tracks different lengths and rates a
 
 The picture: the repeats as lines, as far apart as TIME and as tall as FEEDBACK leaves them (green: the echo sounding
 now), the spring, and the desk: each track, **E** green while it is thrown to the echo, **S** to the spring, **MUTE**
-under a muted one.
+under a muted one. At the bottom, once you have used REC, the **dub loop**: two bars, a tick for each recorded move,
+the green playhead (the whole line green while it records).
 
 **FX again: SENDS.** How much of each track **always** goes to the echo, without a throw. At power‑on: C half, B a
 little, the 606 a touch, A (the bass) none: dub keeps the bass dry. The green in a box: a throw on top of it.
@@ -238,7 +246,8 @@ it is on.
 | **G3** | ECHO B | **G#3** | MUTE B |
 | **A3** | ECHO C | **A#3** | MUTE C |
 | **B3** | ECHO 606 | **C#4** | MUTE 606 |
-| **C4** | SPRING A | **F#4** | NEW pattern A |
+| **C4** | SPRING A | **D#4** | **BACK** to the kept patterns |
+| | | **F#4** | NEW pattern A |
 | **D4** | SPRING B | **G#4** | NEW pattern B |
 | **E4** | SPRING C | **A#4** | NEW pattern C |
 | **F4** | SPRING 606 | **C#5** | NEW beat 606 |
@@ -258,9 +267,32 @@ it is on.
 - **DROP**: everything but the kick, while held (their echoes go on).
 - **HALF, DOUBLE**: the tape slows down or speeds up while held: the echoes drop an octave or rise one, and slide back.
 - **NEW**: a new pattern for that track (at its next loop), without going to the ARP page.
+- **BACK**: the patterns a tap on **SAVE** kept, all four, each at its next loop (at once if stopped). Wander with NEW
+  and MUTATE as far as you like: BACK is the way home.
 
 **SEL: LATCH.** With LATCH on (SEL lit), a throw key or an effect stays on when you let go, and goes off at the next
 press: hands free for the knobs. SEL again: back to holding.
+
+## SAVE: keep and lock
+
+- **Tap SAVE: KEEP.** The four patterns as you hear them now, their seeds, their PATTERN knobs and every step they
+  have mutated, are kept in memory (SAVE glows). Tap again to keep the new ones instead. **D#4** brings them back.
+  Switched off, they are gone: SOMNOLENT still saves nothing.
+- **Hold SAVE: LOCK.** The patterns stop mutating (SAVE lit). Hold again: they mutate again.
+
+## REC: the dub loop
+
+Press **REC** while it plays: for the next **two bars**, your moves on the desk are recorded: the **throws** to the echo
+and the spring, the **mutes**, **KICK**, **FREEZE**, **RUNAWAY**, **DIVE**, the **SIREN**, **DROP**, **HALF** and
+**DOUBLE**, and the **SWEEP** and **FILL** knobs. Then the loop **plays them back every two bars** by itself (REC lit),
+while you play on top. NEW and BACK are not recorded.
+
+- **Snapped to the beat.** What you switch on lands on the nearest 1/16 (on the swung grid, as the tracks play): a throw
+  pressed a little late still catches the hit it was aimed at, every time round. Each move lasts at least a 1/16, so a
+  quick stab still throws something. The SWEEP and the FILL are recorded as you turn them, smoothly.
+- **REC again**: two more bars, on top of what is there (while it records, REC again stops it early).
+- **Hold REC**: the loop is cleared, and what it had switched on goes off (not the mutes).
+- PLAY must be running: the loop is two bars from the first beat, so it stays in time with the tracks.
 
 ## MIDI
 
