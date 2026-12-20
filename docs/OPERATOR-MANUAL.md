@@ -17,8 +17,9 @@ machine in the manner of the **TR‑606**, and a **dub desk** with a tape echo a
   play: they follow at once.
 - **Different lengths and speeds**: each track has its own **LENGTH** and **RATE**, so the loops drift apart and come
   back together, and the music never quite repeats.
-- **FILL**: one knob (**PRESETS**) adds fills and variations to all four tracks: ghost notes, octave jumps, rolls, a
-  crash. Turn it back to 0 and the patterns are exactly as they were.
+- **FILL and THIN**: one knob (**PRESETS**) for all four tracks. To the right, **FILL**: ghost notes, octave jumps,
+  rolls, a crash. To the left, **THIN**: notes taken out (never all of them). Back to the middle, the patterns are
+  exactly as they were. Five clicks take it all the way.
 - **The keys are a dub desk**: hold a key to **throw** a track into the echo or the reverb, the way dub engineers do,
   mute tracks and let their echoes ring, **FREEZE** the echo, let it **RUN AWAY**, **DIVE** the whole mix, sound the
   **SIREN**. **REC** records two bars of your moves and plays them back by itself, snapped to the beat: a second pair of
@@ -44,36 +45,37 @@ machine in the manner of the **TR‑606**, and a **dub desk** with a tape echo a
 1. Switch it on and press **PLAY**. The four tracks start, in A minor, at 116 BPM.
 2. Hold the second white key from the left (**G3**): track **B** goes into the **echo** while you hold it. Let go: the
    echoes ring on and fade. That is a dub throw.
-3. Turn **PRESETS**: the **FILL**. The tracks get busier, more and more near the end of their loops. Turn it back.
+3. Turn **PRESETS** right: **FILL**, the tracks get busier near the end of their loops. Turn it left past the middle:
+   **THIN**, they play less. Back to the middle: as they were.
 4. Turn **SELECT** to choose a track, press **ARP**, and press **ARP** again: a **new pattern** for that track, from
    its next loop.
 5. Press **GLO** and press a key on the keyboard: the whole machine moves to that **key**.
 6. Press the third black key (**A#3**): **C** is muted, its echoes ring on. Press it again: it comes back.
-7. Press **REC** and play a few throws over the next two bars. Then take your hands off: the machine plays your moves
+7. Press **REC** and play some throws and mutes, as long as you like; press **REC** again. The machine plays your moves
    back every two bars. Hold **REC** to clear them.
 
 ## The buttons
 
 | Button | What it does |
 | --- | --- |
-| **HOME** | The four tracks. CUTOFF A, CUTOFF B, CUTOFF C, the 606's DENSITY. |
+| **HOME** | The four tracks. CUTOFF A, CUTOFF B, CUTOFF C, the 606's DENSITY. **HOME again: LEVELS** of A, B, C, 606. |
 | **EDIT** | **VOICE** (A, B, C): WAVE, PW, SUB, RESO. The 606: **LEVELS** of KICK, SNARE, TOMS, HATS. |
 | **ENV** | **ENVELOPE**: ATTACK, DECAY, SUSTAIN, RELEASE. The 606: **DECAYS** of KICK, SNARE, OPEN HAT, CYMBAL. |
 | **LFO** | **LFO**: RATE, DEPTH, TO, ENV MOD. The 606: **TUNING** of KICK, SNARE, TOMS, HATS. |
 | **ARP** | **PATTERN** (the 606: **BEAT**): the generator. DENSITY, GLIDE, ACCENT, RANGE (the 606: DENSITY, OFFBEAT, ACCENT, VARY). **ARP again: a new pattern** for the track. **Hold ARP: new patterns for all four.** |
 | **SEQ** | **LOOP**: LENGTH, RATE, MUTATE, SHIFT. |
 | **FX** | **DUB FX**: TIME, FEEDBACK, TONE, REVERB. **FX again: SENDS** of A, B, C, 606. |
-| **GLO** | **GLOBAL**: KEY, SCALE, TEMPO, SWING; on this page the keys choose the KEY. **GLO again: GLOBAL 2**: MIDI CH, SYNC, SWEEP, FILL. |
+| **GLO** | **GLOBAL**: KEY, SCALE, TEMPO, SWING; on this page the keys choose the KEY. **GLO again: GLOBAL 2**: MIDI CH, SYNC, MIDI OUT, WIDTH. |
 | **SEL** | **LATCH**: the throw keys stay on when you let go, and go off when pressed again. SEL again: back to holding. |
 | **SAVE** | **Tap: KEEP** the four patterns as they are now (in memory: the key D#4 brings them back). **Hold: LOCK**, the patterns stop mutating (hold again: they mutate again). Nothing is ever saved in flash. |
 | **PLAY** | Start, stop. **Hold PLAY**: every track back to its first step, together. |
-| **REC** | **The dub loop**: two bars of your moves on the desk recorded, then played back every two bars. REC again: two more bars on top. **Hold REC: clear it.** |
+| **REC** | **The dub loop**: your moves on the desk recorded into a two-bar loop for as long as REC is on; **REC again: off**. Played back every two bars. **Hold REC: clear it.** |
 | **OCT− / OCT+** | The **selected** voice (A, B or C: SELECT) an octave down or up (−2 .. +2), each on its own. A voice moved shows its octave under its letter on HOME. |
 
 | Encoder | |
 | --- | --- |
 | **SELECT** | The **track** the pages show: A, B, C or 606. |
-| **PRESETS** | **FILL**, for the four tracks at once, 0 .. 100 %. |
+| **PRESETS** | **FILL** (right) and **THIN** (left), for the four tracks at once; the middle is NORMAL. 10 % a click. |
 | **ALGORITHM** | **SWEEP**: the three voices' filters opened or closed together, the classic acid move. |
 
 Every page that belongs to one track says which in its header (VOICE B, BEAT 606...). Turn **SELECT** on any page to
@@ -83,17 +85,26 @@ look at another track.
 
 <p align="center">
   <img src="screenshots/home.png" width="320" alt="HOME: four lanes, A, B, C and 6, each a row of short bars, one bar a note, its height the pitch, the 606's lane two rows of dots; the step playing in each lane green; lane A in a box; CUTOFF A 187 HZ, CUTOFF B 133 HZ, CUTOFF C 335 HZ, DENSITY 53%">
-  <img src="screenshots/home-fill.png" width="320" alt="HOME with FILL: the same four lanes, lane B in a box, the letter C green because C is thrown to the echo, a green hairline beside it; the footer ECHO C">
+  <img src="screenshots/home-fill.png" width="320" alt="HOME with FILL: the same four lanes, lane B in a box, the letter C green because C is thrown to the echo; the footer ECHO C">
 </p>
 
 The four tracks, one lane each. In a voice's lane each **note** is a short bar, as high as its pitch; an **accent** is
 thicker and brighter, a **slide** a thin line into the note. In the 606's lane the hits are dots. The **step playing
 now** is green in each lane, so you can watch the loops drift apart. The track **SELECT** shows has a box around it.
-A track's letter turns **green** while it is **thrown** to the echo or the reverb, and grey while it is **muted**; the
-hairline beside it is how much of it goes to the echo now.
+A track's letter turns **green** while it is **thrown** to the echo or the reverb, and grey while it is **muted**; a
+voice moved by OCT− / OCT+ shows its octave under its letter.
 
 - **CUTOFF A, B, C**: each voice's filter. Down: dark and round; up: bright and buzzy.
 - **DENSITY**: how busy the 606 is (the same knob as on its BEAT page), from a kick alone to hats on every sixteenth.
+
+### HOME again: levels
+
+<p align="center"><img src="screenshots/levels.png" width="320" alt="LEVELS: four tall faders A, B, C, 606, each filled to its level with a white line at the top, a green meter rising in each as the track plays; A 80%, B 80%, C 80%, 606 80%"></p>
+
+**HOME again** shows the **LEVELS**: a fader for each track, **A**, **B**, **C** and **606**, its green meter how loud
+the track is now. 80 % is the level SOMNOLENT starts at; up to 100 % a little louder, 0 silent. A track's level
+comes before its sends, as on a mixing desk: turned down, it goes less into the echo and the reverb too. HOME again
+goes back to the tracks.
 
 ## EDIT: the voice
 
@@ -224,7 +235,7 @@ little, the 606 a touch, A (the bass) none: dub keeps the bass dry. The green in
 
 <p align="center">
   <img src="screenshots/global.png" width="320" alt="GLOBAL: a large green A, MINOR, THE THREE VOICES IN IT; twelve keys in a row from A, A green, the notes of A minor white, the others outlined; KEY A, SCALE MINOR, TEMPO 116 BPM, SWING 54%">
-  <img src="screenshots/global2.png" width="320" alt="GLOBAL 2: the same picture; MIDI CH OMNI, SYNC AUTO, SWEEP 0, FILL OFF">
+  <img src="screenshots/global2.png" width="320" alt="GLOBAL 2: the same picture; MIDI CH OMNI, SYNC AUTO, MIDI OUT ON, WIDTH 50%">
 </p>
 
 - **KEY**: the root. **On this page the keys of the keyboard choose it**: press any key.
@@ -235,7 +246,8 @@ little, the 606 a touch, A (the bass) none: dub keeps the bass dry. The green in
 - **SWING**: the off sixteenths come late, 50 % (straight) to 75 %.
 
 **GLO again: GLOBAL 2**: **MIDI CH** (OMNI or 1..16, what SOMNOLENT listens on), **SYNC** (AUTO: a MIDI clock leads
-when there is one; INTERNAL: never), and the **SWEEP** and the **FILL**, the ALGORITHM and PRESETS knobs' values.
+when there is one; INTERNAL: never), **MIDI OUT** (ON: the patterns go out over USB MIDI; OFF: nothing goes out) and
+**WIDTH** (how far apart B and C sit, left and right: MONO to wide; A, the bass, and the 606 stay in the middle).
 
 ## The dub desk: the keys
 
@@ -285,15 +297,17 @@ press: hands free for the knobs. SEL again: back to holding.
 
 ## REC: the dub loop
 
-Press **REC** while it plays: for the next **two bars**, your moves on the desk are recorded: the **throws** to the echo
+Press **REC** while it plays: **for as long as REC is on** (it blinks), your moves on the desk are recorded into a
+loop of **two bars**: the **throws** to the echo
 and the reverb, the **mutes**, **SNARE**, **FREEZE**, **RUNAWAY**, **DIVE**, the **SIREN**, **DROP**, **HALF** and
-**DOUBLE**, and the **SWEEP** and **FILL** knobs. Then the loop **plays them back every two bars** by itself (REC lit),
-while you play on top. NEW and BACK are not recorded.
+**DOUBLE**, and the **SWEEP** and **FILL / THIN** knob. **Press REC again** to stop recording. The loop **plays them
+back every two bars** by itself (REC lit), while you play on top; it plays while you record too, so you hear what you
+did two bars ago and can add to it, but a key under your hand is never overruled. NEW and BACK are not recorded.
 
 - **Snapped to the beat.** What you switch on lands on the nearest 1/16 (on the swung grid, as the tracks play): a throw
   pressed a little late still catches the hit it was aimed at, every time round. Each move lasts at least a 1/16, so a
   quick stab still throws something. The SWEEP and the FILL are recorded as you turn them, smoothly.
-- **REC again**: two more bars, on top of what is there (while it records, REC again stops it early).
+- **REC again later**: more on top of what is there, again until REC.
 - **Hold REC**: the loop is cleared, and what it had switched on goes off (not the mutes).
 - PLAY must be running: the loop is two bars from the first beat, so it stays in time with the tracks.
 
@@ -301,6 +315,7 @@ while you play on top. NEW and BACK are not recorded.
 
 - **Out** (USB): the patterns as they play: A, B and C on channels **1, 2, 3**, the 606 on **10** (General MIDI drums:
   kick 36, snare 38, toms 45 and 50, cymbal 49, open hat 46, closed hat 42). Play other synths with SOMNOLENT's lines.
+- MIDI OUT (GLOBAL 2) turns it off.
 - **In**: notes from F3 to G5 press the desk's keys. **CC 74**: the SWEEP. **CC 7**: the volume, as usual.
 - **Clock**: SOMNOLENT follows a MIDI clock and START / STOP (GLOBAL 2: SYNC AUTO).
 

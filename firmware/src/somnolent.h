@@ -97,7 +97,11 @@ static volatile uint8_t trk_len[NTRK] = {16, 16, 12, 16}, trk_rate[NTRK] = {RATE
 static volatile uint8_t trk_shift[NTRK];
 static volatile int32_t trk_reg[NSYN] = {-12, 0, 12};   /* each voice's register (semitones): A low, C high */
 static volatile int32_t trk_oct[NSYN];         /* OCT- / OCT+: each voice's own octave (-2 .. +2) */
-static volatile uint32_t fill_q8;               /* FILL: 0..256 */
+static volatile uint32_t fill_q8;               /* FILL (PRESETS turned right): 0..256 */
+static volatile uint32_t thin_q8;               /* THIN (PRESETS turned left): 0..256, notes taken out (never all) */
+static volatile int32_t vol_q15[NTRK] = {Q15, Q15, Q15, Q15};   /* HOME 2: each track's level */
+static volatile int32_t width_q15 = 16384;      /* GLO 2 WIDTH: how far B and C sit apart, left and right */
+static volatile uint8_t midi_out_on = 1;        /* GLO 2 MIDI OUT */
 static volatile uint32_t fill_seed = 0x5EEDF111u;
 static volatile uint32_t swing_pct = 50;        /* GLO SWING: 50 (straight) .. 75 */
 static volatile uint32_t fx_bpm = 120;
@@ -155,6 +159,7 @@ static uint8_t mo[MO][3];
 static volatile uint32_t mo_w, mo_r;
 static void mo_put(uint32_t st, uint32_t d1, uint32_t d2)
 {
+    if (!midi_out_on && (st & 0xF0u) == 0x90u) return;   /* (the note-offs still go: nothing left hanging) */
     if (mo_w - mo_r >= MO) return;
     uint8_t *m = mo[mo_w % MO];
     m[0] = (uint8_t)st; m[1] = (uint8_t)(d1 & 127u); m[2] = (uint8_t)(d2 & 127u);
@@ -274,6 +279,11 @@ static void fire_syn(uint32_t t, uint32_t s, uint32_t sf)
         if (on && (h >> 16 & 255u) < thr / 2u) { glide = 1; fill_pub[t] = 1; }
         if (on && (h >> 4 & 255u) < thr / 3u) { acc = 1; fill_pub[t] = 1; }
     }
+    if (on && thin_q8) {                        /* THIN: notes out, never the first of the loop, never all */
+        uint32_t first = 0;
+        while (first < len && !(pat_syn[t][first].f & SF_ON)) first++;
+        if (i != first && ((h >> 12) & 255u) < thin_q8 * 15u / 16u) { fill_pub[t] = 1; return; }
+    }
     if (!on) return;
     int32_t pitch = seq_pitch_of(deg) + (oct * 12 + trk_reg[t] + trk_oct[t] * 12) * 256;
     pitch = clampi(pitch, 24 * 256, 108 * 256);
@@ -307,6 +317,14 @@ static void fire_drums(uint32_t s, uint32_t sf)
             ratchet606_at = sf / 2u; ratchet606_mask = 1u << D_SD;
         }
         if (ghost) fill_pub[T606] = 1;
+    }
+    if (thin_q8) {                              /* THIN: the hats go first, then the rest; the kick and the one stay */
+        uint32_t keep = 1u << D_BD | D_ACC;
+        for (uint32_t d = 0; d < NDRUM; d++) {
+            if (keep >> d & 1u || s == 0u) continue;
+            uint32_t pr = d == D_CH || d == D_OH ? thin_q8 : thin_q8 * 3u / 4u;
+            if ((fill_hash(T606 + 1u + d, i) & 255u) < pr) m &= ~(1u << d);
+        }
     }
     int32_t vel = m & D_ACC ? Q15 : 23000;
     for (uint32_t d = 0; d < NDRUM; d++)
@@ -601,10 +619,12 @@ static void somnolent_block(int32_t *out, uint32_t frames)
             }
             int32_t gdrop = gdr0 + gdrd * (int32_t)s;
             int32_t ch[NTRK];
-            for (uint32_t t = 0; t < NSYN; t++) ch[t] = mul15(mul15(sy[t], gd[t]), gdrop);
-            ch[T606] = mul15(kick + mul15(kit, gdrop), gd[T606]);
-            int32_t L = ch[0] + ch[1] - (ch[1] >> 2) + ch[2] - (ch[2] >> 1) + ch[T606];
-            int32_t R = ch[0] + ch[1] - (ch[1] >> 1) + ch[2] - (ch[2] >> 2) + ch[T606];
+            for (uint32_t t = 0; t < NSYN; t++) ch[t] = mul15(mul15(mul15(sy[t], gd[t]), gdrop), vol_q15[t]);
+            ch[T606] = mul15(mul15(kick + mul15(kit, gdrop), gd[T606]), vol_q15[T606]);
+            /* B a little left, C a little right, as far apart as WIDTH (A and the 606 in the middle) */
+            int32_t b1 = mul15(ch[1], width_q15) >> 1, c1 = mul15(ch[2], width_q15) >> 1;
+            int32_t L = ch[0] + (ch[1] >> 1) + b1 + (ch[2] >> 1) - c1 + ch[T606];
+            int32_t R = ch[0] + (ch[1] >> 1) - b1 + (ch[2] >> 1) + c1 + ch[T606];
             int32_t esend = 0, rsend = 0;
             for (uint32_t t = 0; t < NTRK; t++) { esend += mul15(ch[t], gsn[t]); rsend += mul15(ch[t], grn[t]); }
             /* the siren: a square sweeping, half to the echo */

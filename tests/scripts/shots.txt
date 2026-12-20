@@ -1,7 +1,7 @@
 # The screenshots of docs/screenshots and the hub card: tests/run_host.sh tests/scripts/shots.txt (SOMNOLENT)
 # boot 900, home 6000, voice B 6600, envelope B 7200, lfo C 7800, pattern B 8400, beat 606 9000, levels 606 9400,
 # decays 606 9800, tuning 606 10200, loop B 10800, dub fx (REC at 10850, B to the echo, A to the spring: the dub loop recording) 12000, sends 12600,
-# global 13200, global 2 13700, home with FILL and a throw 16500
+# global 13200, global 2 13700, levels (HOME again) 14400, home with FILL and a throw 16500
 # buttons: 0 OCT- 1 OCT+ 2 FX 3 SEL 4 ENV 5 LFO 6 EDIT 7 GLO 8 HOME 9 SAVE 10 ARP 11 SEQ 12 PLAY 13 REC
 # encoders: 0 SELECT 1 ALGORITHM 2..5 KNOB1..4 6 PRESETS
 # keys (the desk): bit 0 ECHO A, 2 ECHO B, 4 ECHO C, 6 ECHO 606, 7 SPRING A, 9 SPRING B, 11 SPRING C, 12 SPRING 606,
@@ -43,11 +43,14 @@
 13300 btn 7
 13700 shot
 13800 btn 8
-14000 enc 6 30
+13900 btn 8
+14400 shot
+14450 btn 8
+14500 enc 6 3
 15000 keys 0x10
 16500 shot
 16600 keys 0
-17000 enc 6 -30
+17000 enc 6 -3
 18000 keys 0x10000
 20000 keys 0x40000
 22000 keys 0x80000
