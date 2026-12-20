@@ -36,7 +36,7 @@ somnolent acid. Nobody programs a note: the machine plays itself, and you play t
 
 [Read the operator manual](docs/OPERATOR-MANUAL.md) · [Credits and licenses](LICENSING.md) · [Changelog](CHANGELOG.md)
 
-**Version 0.0.3** builds as `somnolent_0.0.3.fwsc` (on the `build` branch; a tagged release: `somnolent-0.0.3.fwsc`).
+**Version 0.0.4** builds as `somnolent_0.0.4.fwsc` (on the `build` branch; a tagged release: `somnolent-0.0.4.fwsc`).
 The host tests and the sound check pass.
 
 ## Build

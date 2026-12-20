@@ -207,7 +207,7 @@ green line where the music is now. Give the tracks different lengths and rates a
   **1/4 D**, **1/2**. Turn it while the echoes ring and they **bend in pitch** on their way to the new time, as on a
   real tape echo.
 - **FEEDBACK**: how many repeats.
-- **TONE**: how dark they get.
+- **TONE**: how dark the **echo and the reverb** are: down, deep and muffled; up, bright and open.
 - **REVERB**: the reverb's size, SHORT to LONG (the same reverb as REMANENCE, TELLURION and VERBATIM). It gets the
   **reverb throws**, the **reverb snare** and a little of the echo.
 
@@ -261,8 +261,8 @@ it is on.
 - **ECHO, REVERB**: a **throw**. While you hold the key, that track goes **all the way** into the echo (or the reverb);
   let go and what went in **rings on** and fades. Short throws on single hits are the dub engineer's trick.
 - **MUTE**: a press: off, a press: on. The track's dry sound goes, but its **echoes ring on**.
-- **SNARE**: a snare hit (the 606's), all of it thrown into the reverb: the big dub snare that blooms and fades. Its
-  tone and length follow the 606's SNARE settings and REVERB.
+- **SNARE**: a snare hit (the 606's), all of it thrown into the reverb: the dub snare that blooms and fades, sitting
+  just under the drums. Its tone and length follow the 606's SNARE settings, REVERB and TONE.
 - **FREEZE**: the echo goes round and round with nothing new coming in. Let go and it fades.
 - **RUNAWAY**: the echo feeds itself and grows into a roar (the limiter keeps it safe). Let go and it calms down.
 - **DIVE**: a high‑pass rises on the whole mix, thinning it out; let go and the bass drops back in.
