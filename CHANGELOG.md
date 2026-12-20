@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.4
+
+- **TONE** (DUB FX) now shapes the **reverb** as well as the echo: down, both deep and muffled; up, both bright.
+- **REVERB SNARE** much quieter (about 14 dB): it now sits just under the drums instead of over everything.
+- The sound check: TONE darkens the reverb's tail.
+
 ## 0.0.3
 
 - **The reverb** of REMANENCE, TELLURION and VERBATIM in place of the spring: the REVERB throws (C4 .. F4), the REVERB

@@ -16,6 +16,7 @@
   MUTE      a muted track's echoes ring on, then die away
   OCTAVES   OCT+ with A selected: A an octave up, B and C as they were
   SNARE     the REVERB SNARE key: a snare, and the reverb ringing after it
+  TONE      the reverb snare's tail with TONE all the way down is darker than with TONE all the way up
   SIREN     the siren held, then let go: it fades away completely (silence a few seconds later)
   WORST     every throw, FILL 100, RUNAWAY, the SIREN, SNARE, HALF, all at once: under the limiter's ceiling
   QUIET     everything stopped: the echo and the reverb ring down to silence
@@ -254,6 +255,17 @@ def snare_siren():
     l = db(rms(seg(a, 1.6, 2.6)))
     print(f"        the reverb 0.6 .. 1.6 s after the snare: {l:.1f} dB")
     check(l > -60, "REVERB SNARE: the reverb rings after the snare")
+    def bright(a, t0, t1):                      # the share of the treble: the slope's level against the level
+        x, hp, z1, z2 = mono(seg(a, t0, t1)), [], 0.0, 0.0
+        for v in x:                             # (two one-pole high-passes at about 2.5 kHz: the treble)
+            z1 += (v - z1) * 0.3; h = v - z1
+            z2 += (h - z2) * 0.3; hp.append(h - z2)
+        return db(rms(hp)) - db(rms(x))
+    dark, _ = run("tone_dark", ["500 btn 2", f"600 enc {K3} -50", f"1000 keys {keys(SNARE)}", "1050 keys 0"], 3000)
+    light, _ = run("tone_bright", ["500 btn 2", f"600 enc {K3} 50", f"1000 keys {keys(SNARE)}", "1050 keys 0"], 3000)
+    bd, bl = bright(dark, 1.15, 1.9), bright(light, 1.15, 1.9)
+    print(f"        the reverb's tail: TONE 0 treble {bd:.1f} dB, TONE 100 treble {bl:.1f} dB")
+    check(bl > bd + 6, "TONE: the reverb darker down, brighter up")
     a, _ = run("siren", [f"1000 keys {keys(SIREN)}", f"3000 keys 0"], 16000)
     l0, l1 = db(rms(seg(a, 1.5, 2.5))), db(rms(seg(a, 13, 16)))
     print(f"        the siren held {l0:.1f} dB, 10 s after it was let go {l1:.1f} dB")

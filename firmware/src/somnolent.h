@@ -130,7 +130,7 @@ static dpar_t dpar;
 static volatile int32_t send_q15[NTRK];         /* FX 2: each track's constant send to the echo */
 static volatile uint32_t echo_len_q8 = 22050u << 8;   /* TIME: the echo's length (Q8 frames), from the tempo */
 static volatile int32_t echo_fb_q15 = 18000;    /* FEEDBACK */
-static volatile uint32_t echo_tone_k = 20000;   /* TONE: the low-pass in the loop (Q16) */
+static volatile uint32_t echo_tone_k = 20000;   /* TONE: the low-pass in the echo's loop and on the reverb (Q16) */
 static volatile int32_t rev_size_q15 = 16000;   /* REVERB: its size */
 /* the desk (the keys): bit t = track t */
 static volatile uint32_t desk_echo, desk_rev, desk_mute;
@@ -383,6 +383,7 @@ static int16_t rv_ap[RV_A][1024] POOL;
 static uint32_t rv_w;
 static int32_t rv_lp[RV_C];
 static uint32_t rv_quiet;
+static int32_t rv_tone[2];                      /* TONE on the reverb: a low-pass each side */
 static inline int32_t allpass(uint32_t i, int32_t x)
 {
     uint32_t L = rv_ap_len[i];
@@ -512,7 +513,7 @@ static void somnolent_block(int32_t *out, uint32_t frames)
         uint32_t sinc = pitch_inc(siren_pitch);
         int32_t dk_tgt = desk_dive ? (int32_t)lp_k[4 * 84] : (int32_t)lp_k[4 * 16];
         ease(&dive_k, dk_tgt, desk_dive ? 600 : 60);
-        if (snares_seen != rev_snares) { snares_seen = rev_snares; drum_hit(D_SD, Q15); snare_rev = Q15; }
+        if (snares_seen != rev_snares) { snares_seen = rev_snares; drum_hit(D_SD, 22000); snare_rev = Q15; }
         /* the reverb's numbers */
         int32_t rsize = rev_size_q15;
         int32_t rfb = 23500 + (int32_t)(((int64_t)rsize * 8600) >> 15);
@@ -641,7 +642,7 @@ static void somnolent_block(int32_t *out, uint32_t frames)
             int32_t rl = 0, rr = 0;
             int32_t rin = (rsend >> 1) + (ey >> 3);
             if (snare_rev) {
-                rin += mul15(sn, snare_rev) * 8;   /* (all of it, and then some: the dub snare blooms) */
+                rin += mul15(sn, snare_rev) * 4;   /* (all of it into the reverb) */
                 snare_rev = dr[D_SD].env > 30 ? snare_rev : 0;
             }
             if (rin) r_run = 1;
@@ -659,6 +660,10 @@ static void somnolent_block(int32_t *out, uint32_t frames)
                 if (ra > rraw) rraw = ra;
                 rl = allpass(1, allpass(0, racc)) * 2;
                 rr = allpass(3, allpass(2, racc)) * 2;
+                rv_tone[0] += (int32_t)(((int64_t)(rl - rv_tone[0]) * (int32_t)tone) >> 16);   /* TONE: darker, brighter */
+                rv_tone[1] += (int32_t)(((int64_t)(rr - rv_tone[1]) * (int32_t)tone) >> 16);
+                rl = rv_tone[0];
+                rr = rv_tone[1];
                 rv_w++;
                 int32_t ar = iabs(rl);
                 if (ar > rpk) rpk = ar;
