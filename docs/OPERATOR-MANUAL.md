@@ -2,7 +2,7 @@
 
 ## The idea in one minute
 
-<p align="center"><img src="screenshots/boot.png" width="320" alt="The boot screen: a crescent moon drawn as one green arc and its echoes, fainter and closer together as they slide away; SOMNOLENT in spaced capitals"></p>
+<p align="center"><img src="screenshots/boot.png" width="320" alt="The boot screen: a crescent moon drawn as one green arc and its echoes, fainter and closer together as they slide away; SOMNOLENT in spaced capitals, and under it 202 &amp; 606"></p>
 
 SOMNOLENT is a small **acid dub machine**: three little monosynths in the manner of the **Roland MC‑202**, a drum
 machine in the manner of the **TR‑606**, and a **dub desk** with a tape echo and a reverb. Slow, hypnotic,

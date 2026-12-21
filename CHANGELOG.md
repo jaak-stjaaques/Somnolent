@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.6
+
+- The boot page says what SOMNOLENT is, under its name: **202 & 606**, like the other classic-series firmwares.
+- New screenshots and Firmware Hub card.
+
 ## 0.0.5
 
 - **HOME again: LEVELS**, a fader for each track (A, B, C, 606) with its meter; before the sends, as on a desk.
