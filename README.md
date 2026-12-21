@@ -1,7 +1,7 @@
 # SOMNOLENT
 
 <p align="center">
-  <img src="docs/screenshots/boot.png" width="320" alt="SOMNOLENT boot screen: a crescent moon drawn as one green arc and its echoes, fainter and closer together as they slide away; SOMNOLENT">
+  <img src="docs/screenshots/boot.png" width="320" alt="SOMNOLENT boot screen: a crescent moon drawn as one green arc and its echoes, fainter and closer together as they slide away; SOMNOLENT, and under it 202 &amp; 606">
   <img src="docs/screenshots/home.png" width="320" alt="HOME: four lanes A, B, C and the 606, each a row of short bars at the pitch of their notes, the steps playing green, lane A in a box; CUTOFF A, CUTOFF B, CUTOFF C, DENSITY">
 </p>
 <p align="center">
@@ -37,7 +37,7 @@ somnolent acid. Nobody programs a note: the machine plays itself, and you play t
 
 [Read the operator manual](docs/OPERATOR-MANUAL.md) · [Credits and licenses](LICENSING.md) · [Changelog](CHANGELOG.md)
 
-**Version 0.0.5** builds as `somnolent_0.0.5.fwsc` (on the `build` branch; a tagged release: `somnolent-0.0.5.fwsc`).
+**Version 0.0.6** builds as `somnolent_0.0.6.fwsc` (on the `build` branch; a tagged release: `somnolent-0.0.6.fwsc`).
 The host tests and the sound check pass.
 
 ## Build

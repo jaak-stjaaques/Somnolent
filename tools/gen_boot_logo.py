@@ -40,6 +40,7 @@ def spaced(x, y, s, font, fill, track):
 
 
 spaced(12 * S, 176 * S, "SOMNOLENT", title, INK, 4.2 * S)
+spaced(13 * S, 206 * S, "202 & 606", tiny, DIM, 1.2 * S)
 
 # ---- the moon: the first arc (the sound), then its echoes: each a little fainter, each a little closer to the last
 CX, CY, R = 128, 98, 54
